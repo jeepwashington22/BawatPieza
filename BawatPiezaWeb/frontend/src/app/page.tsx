@@ -154,7 +154,7 @@ function FaqSection() {
               Everything you need to know about turning everyday foot traffic into useful energy.
             </p>
             <a
-              href="mailto:hello@bawatpieza.com"
+              href="mailto:bawatpieza@gmail.com"
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-[#152238] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-10px_rgba(21,34,56,0.6)] transition duration-300 hover:-translate-y-1 hover:bg-[#1f3252]"
             >
               Still have a question?

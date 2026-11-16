@@ -22,12 +22,12 @@ import InsideTileModel, {
 
    1. Scrolling in: the INSIDE TILE textmark pops up behind the closed tile
       (shine effect) and zooms in as you scroll. The tile stays where
-      HowItWorks left it and a "click to open" hotspot appears on it.
-   2. Click: a footprint grows from the tile until it covers the screen
+      HowItWorks left it and becomes clickable.
+   2. Click: a thunderbolt grows from the tile until it covers the screen
       (same transition as the hero), revealing the opened tile. Its layers
       lift apart and every part from the drawing gets a leader line + label.
    3. Drag to turn the tile, hover / tap a part to read about it, Close (or
-      Esc) shrinks the footprint back onto the closed tile.
+      Esc) shrinks the thunderbolt back onto the closed tile.
 
    The closed tile is the shared one in page.tsx (stageRef / camRef /
    sceneRef). The opened tile has its own scene inside the reveal.
@@ -36,42 +36,38 @@ import InsideTileModel, {
 const SMOOTHING = 8;
 const OPEN_MS = 2400;
 const CLOSE_MS = 1500;
-/* opening is two steps: the bolt grows over the closed tile first (0 → FOOT_END),
+/* opening is two steps: the thunderbolt grows over the closed tile first (0 → THUNDER_END),
    and only then do the layers lift and the camera glides out (OPEN_SPLIT → 1). */
-const FOOT_END = 0.5;
+const THUNDER_END = 0.5;
 const OPEN_SPLIT = 0.42;
 const NAV = 72; // px kept clear for the fixed site nav
 /* clickable area over the closed tile, in tile units (multiplied by the tile's on-screen scale) */
 const HIT_W = 460;
 const HIT_H = 300;
 
-/* ---------- lightning-bolt mask (the transition shape) ----------
-   BOLT_PATH is drawn in a 100 x 100 box. To use your own logo, paste its path here and
-   set the 4 numbers below to the middle band of the bolt that is solid on every row:
-   BOLT_CX / BOLT_CY = centre of that band, BOLT_HX / BOLT_HY = its half width / half height
-   (all as fractions of the box). The reveal grows until that band covers the whole screen. */
-const BOLT_PATH = "M60 2 L20 56 L45 56 L36 98 L82 38 L56 38 L74 2 Z";
-const BOLT_CX = 0.51;
-const BOLT_CY = 0.47;
-const BOLT_HX = 0.17;
-const BOLT_HY = 0.09;
-const FOOT_START = 150; // size (px) of the bolt when it first appears on the tile
-const FOOT_SVG =
+/* ---------- thunderbolt mask (the transition shape) ---------- */
+const THUNDER_PATH = "M60 2 L20 56 L45 56 L36 98 L82 38 L56 38 L74 2 Z";
+const THUNDER_CX = 0.51;
+const THUNDER_CY = 0.47;
+const THUNDER_HX = 0.17;
+const THUNDER_HY = 0.09;
+const THUNDER_START = 150;
+const THUNDER_SVG =
   "data:image/svg+xml," +
   encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>` +
-      `<path d='${BOLT_PATH}' fill='#000' stroke='#000' stroke-width='3' stroke-linejoin='round'/></svg>`,
+      `<path d='${THUNDER_PATH}' fill='#000' stroke='#000' stroke-width='3' stroke-linejoin='round'/></svg>`,
   );
 
-/** Mask size at which the solid middle band of the bolt covers the whole screen from (cx, cy). */
-function footCoverSize(cx: number, cy: number, vw: number, vh: number) {
+/** Mask size at which the thunderbolt covers the screen from (cx, cy). */
+function thunderCoverSize(cx: number, cy: number, vw: number, vh: number) {
   const dx = Math.max(cx, vw - cx);
   const dy = Math.max(cy, vh - cy);
-  return Math.max(dx / BOLT_HX, dy / BOLT_HY) * 1.04;
+  return Math.max(dx / THUNDER_HX, dy / THUNDER_HY) * 1.04;
 }
 
-function paintFoot(el: HTMLElement, B: number, cx: number, cy: number, off = false) {
-  if (B <= 0) {
+function paintThunder(el: HTMLElement, size: number, cx: number, cy: number, off = false) {
+  if (size <= 0) {
     el.style.visibility = "hidden";
     return;
   }
@@ -84,10 +80,10 @@ function paintFoot(el: HTMLElement, B: number, cx: number, cy: number, off = fal
     set("mask-image", "none");
     return;
   }
-  set("mask-image", `url("${FOOT_SVG}")`);
+  set("mask-image", `url("${THUNDER_SVG}")`);
   set("mask-repeat", "no-repeat");
-  set("mask-size", `${B.toFixed(1)}px ${B.toFixed(1)}px`);
-  set("mask-position", `${(cx - BOLT_CX * B).toFixed(1)}px ${(cy - BOLT_CY * B).toFixed(1)}px`);
+  set("mask-size", `${size.toFixed(1)}px ${size.toFixed(1)}px`);
+  set("mask-position", `${(cx - THUNDER_CX * size).toFixed(1)}px ${(cy - THUNDER_CY * size).toFixed(1)}px`);
 }
 
 /* ---------- helpers ---------- */
@@ -210,7 +206,6 @@ export default function WhatsInsideScroll({
   const markRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const hotspotRef = useRef<HTMLButtonElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
   const irisRef = useRef<HTMLDivElement>(null);
   const iCamRef = useRef<HTMLDivElement>(null);
   const iSceneRef = useRef<HTMLDivElement>(null);
@@ -233,14 +228,13 @@ export default function WhatsInsideScroll({
     const mark = markRef.current;
     const intro = introRef.current;
     const hotspot = hotspotRef.current;
-    const ring = ringRef.current;
     const iris = irisRef.current;
     const iCam = iCamRef.current;
     const iScene = iSceneRef.current;
     const lines = linesRef.current;
     const labels = labelsRef.current;
     const ui = uiRef.current;
-    if (!runway || !pin || !mark || !intro || !hotspot || !ring || !iris || !iCam || !iScene || !lines || !labels || !ui) return;
+    if (!runway || !pin || !mark || !intro || !hotspot || !iris || !iCam || !iScene || !lines || !labels || !ui) return;
 
     // shared closed tile (owned by HowItWorks until we scroll into this section)
     const cam = camRef?.current ?? null;
@@ -376,7 +370,7 @@ export default function WhatsInsideScroll({
 
     /* ---------- opened tile ---------- */
     const paintModel = (t: number) => {
-      const m = range(t, [OPEN_SPLIT, 1]); // layer / label progress, starts after the footprint has grown
+      const m = range(t, [OPEN_SPLIT, 1]); // layer / label progress, starts after the thunderbolt has grown
       const [pS, pTx, pTy, ce] = pose(t);
       const yaw = YAW[1] + yawRef.current + 16 * closedTk * (1 - ce);
       const zoomOn = zk > 0.001;
@@ -507,24 +501,22 @@ export default function WhatsInsideScroll({
       });
     };
 
-    /** footprint grows from the tile, then the layers lift apart inside it */
+    /** The thunderbolt grows from the tile, then the layers lift apart inside it. */
     const paintOpen = () => {
       const t = openT;
       if (t <= 0) {
-        paintFoot(iris, 0, 0, 0);
-        paintFoot(ring, 0, 0, 0);
+        paintThunder(iris, 0, 0, 0);
         iris.style.pointerEvents = "none";
         return;
       }
       const cx = vw / 2;
       const cy = hotY;
-      const dotB = FOOT_START * smooth(range(t, [0, 0.08]));
-      const g = easeInOut(range(t, [0, FOOT_END]));
-      const endB = footCoverSize(cx, cy, vw, vh);
+      const thunderSize = THUNDER_START * smooth(range(t, [0, 0.08]));
+      const g = easeInOut(range(t, [0, THUNDER_END]));
+      const endB = thunderCoverSize(cx, cy, vw, vh);
       const full = g >= 0.999;
-      const B = dotB <= 0 ? 0 : full ? endB : dotB * Math.pow(endB / dotB, g);
-      paintFoot(iris, B, cx, cy, full);
-      paintFoot(ring, full ? 0 : B * 1.07 + 10, cx, cy);
+      const size = thunderSize <= 0 ? 0 : full ? endB : thunderSize * Math.pow(endB / thunderSize, g);
+      paintThunder(iris, size, cx, cy, full);
       iris.style.pointerEvents = full && openGoal ? "auto" : "none";
       paintModel(t);
     };
@@ -872,12 +864,10 @@ export default function WhatsInsideScroll({
           onClick={() => ctrlRef.current?.open()}
           aria-label="Open the tile to see what is inside"
         >
-          <span className="ins-hotspot-label">Click the tile to open</span>
+          <span className="ins-hotspot-label" aria-hidden="true">Click the tile to open</span>
         </button>
 
-        <div ref={ringRef} className="ins-iris-ring" aria-hidden="true" />
-
-        {/* the opened tile, revealed through the footprint */}
+        {/* the opened tile, revealed through the thunderbolt */}
         <div
           ref={irisRef}
           className={`ins-iris${compact ? " is-compact" : ""}${sel >= 0 ? " is-zoom" : ""}`}

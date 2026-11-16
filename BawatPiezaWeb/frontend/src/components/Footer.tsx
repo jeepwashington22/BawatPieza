@@ -36,10 +36,10 @@ export default function Footer() {
             </nav>
 
             <a
-              href="mailto:hello@bawatpieza.com"
+              href="mailto:bawatpieza@gmail.com"
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition hover:border-[var(--neon-orange)] hover:text-[var(--neon-orange)]"
             >
-              hello@bawatpieza.com
+              bawatpieza@gmail.com
               <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>

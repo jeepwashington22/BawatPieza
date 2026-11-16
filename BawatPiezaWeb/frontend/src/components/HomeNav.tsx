@@ -17,7 +17,6 @@ const NAV_ITEMS = [
 export default function HomeNav() {
   const headerRef = useRef<HTMLElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [deploymentsActive, setDeploymentsActive] = useState(false);
   const [activeNav, setActiveNav] = useState("Overview");
@@ -110,20 +109,16 @@ export default function HomeNav() {
             }}
             className="flex items-center rounded-md p-1 transition hover:bg-white/15"
           >
-          {!logoFailed ? (
             <Image
-              src="/bawat-pieza-logo.png"
-              alt="BawatPieza"
-              width={220}
-              height={120}
-              className="h-12 w-auto max-w-[15rem] object-contain object-left brightness-0 invert transition"
-              onError={() => setLogoFailed(true)}
+              src="/LOGO4.png"
+              alt=""
+              width={96}
+              height={96}
+              className="h-12 w-12 shrink-0 object-contain"
             />
-          ) : (
-            <span className="text-base font-bold tracking-tight text-white transition">
-              Bawat<span className="text-white/90">Pieza</span>
+            <span className="text-base font-bold tracking-tight text-white transition sm:text-lg">
+              BawatPieza
             </span>
-          )}
           </a>
 
           <div className="hidden items-center gap-0.5 md:flex">
