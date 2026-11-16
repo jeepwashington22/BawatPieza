@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "BawatPieza | Waste Into Watts Ion",
   description:
     "BawatPieza — turning waste into watts and ions. Sustainable energy monitoring and management platform.",
+  icons: {
+    icon: "/LOGO4.png",
+  },
 };
 
 export default function RootLayout({

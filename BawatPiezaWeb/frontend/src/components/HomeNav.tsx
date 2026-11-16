@@ -107,7 +107,7 @@ export default function HomeNav() {
               event.preventDefault();
               scrollToSection("#home");
             }}
-            className="flex items-center rounded-md p-1 transition hover:bg-white/15"
+            className="flex items-center gap-2 rounded-md p-1 transition hover:bg-white/15"
           >
             <Image
               src="/LOGO4.png"

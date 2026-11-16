@@ -12,7 +12,6 @@ import {
   BarChart3,
   User,
   Users,
-  Recycle as LogoIcon,
 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 
@@ -70,18 +69,10 @@ export default function SideNav() {
   return (
     <aside className="relative hidden h-full w-64 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] md:flex">
       {/* Logo */}
-      <Link href="/dashboard" className="flex items-center gap-3 border-b border-[var(--line)] px-5 pb-5 pt-6">
+      <Link href="/dashboard" aria-label="BawatPieza dashboard" className="flex items-center border-b border-[var(--line)] px-5 pb-5 pt-6">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--prussian)] to-[var(--prussian-soft)] shadow-md shadow-[var(--shadow)]">
-          <LogoIcon className="h-5 w-5 text-[var(--butter)]" />
+          <Zap aria-hidden="true" className="h-5 w-5 fill-[var(--butter)] text-[var(--butter)]" />
         </span>
-        <div>
-          <p className="text-lg font-bold leading-none tracking-tight text-[var(--text)]">
-            Bawat<span className="text-[var(--butter)]">Pieza</span>
-          </p>
-          <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--faint)]">
-            Waste Into Watts
-          </p>
-        </div>
       </Link>
 
       {/* Nav with sectioned separation + dividers */}
