@@ -762,7 +762,7 @@ section[id] {
 
 .how-section {
   isolation: isolate;
-  background: #f8eedc;
+  background: #26384b;
 }
 
 .how-section-video,
@@ -785,8 +785,8 @@ section[id] {
 .how-section-wash {
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(248, 238, 220, 0.78) 0%, rgba(248, 238, 220, 0.5) 46%, rgba(248, 238, 220, 0.7) 100%),
-    linear-gradient(135deg, rgba(223, 149, 75, 0.1), transparent 52%);
+    linear-gradient(90deg, rgba(10, 22, 38, 0.58) 0%, rgba(10, 22, 38, 0.28) 46%, rgba(10, 22, 38, 0.46) 100%),
+    linear-gradient(135deg, rgba(255, 140, 40, 0.1), transparent 52%);
 }
 
 .how-section-copy p {
@@ -845,11 +845,11 @@ section[id] {
   height: 100dvh;
   display: flex;
   align-items: center;
-  background: linear-gradient(135deg, #b92713 0%, #e5481d 52%, #ff7a21 100%);
+  background: #26384b;
 }
 
 .generation-highlight {
-  background: linear-gradient(100deg, #ffcf70, #df954b 55%, #e19355);
+  background: linear-gradient(100deg, #ffcf70, #ff8c28 55%, #ff5c35);
   background-clip: text;
   color: transparent;
 }
@@ -923,7 +923,7 @@ section[id] {
   width: 0.5rem;
   border-radius: 999px;
   background: var(--neon-orange);
-  box-shadow: 0 0 0 0 rgba(223, 149, 75, 0.7);
+  box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.7);
 }
 
 .generation-section.is-active .generation-live-dot {
@@ -931,8 +931,8 @@ section[id] {
 }
 
 @keyframes generation-live-pulse {
-  70% { box-shadow: 0 0 0 0.55rem rgba(223, 149, 75, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(223, 149, 75, 0); }
+  70% { box-shadow: 0 0 0 0.55rem rgba(255, 140, 40, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 140, 40, 0); }
 }
 
 .how-it-works-section {
@@ -977,7 +977,7 @@ section[id] {
   height: 0.45rem;
   border-radius: 999px;
   background: var(--neon-orange);
-  box-shadow: 0 0 0 0 rgba(223, 149, 75, 0.5);
+  box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.5);
   animation: generation-live-pulse 1.8s ease-out infinite;
 }
 
@@ -2891,10 +2891,11 @@ button.ins-label:focus-visible {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-    
+  isolation: isolate;
+  color: #fff;
   background:
-    radial-gradient(55% 75% at 75% 55%, rgba(234, 187, 138, 0.35), transparent 70%),
-    linear-gradient(135deg, #d88336 0%, #d37928 55%, #b36523 100%);
+    radial-gradient(55% 75% at 75% 55%, rgba(255, 190, 120, 0.35), transparent 70%),
+    linear-gradient(135deg, #f0621a 0%, #ea580c 55%, #c2410c 100%);
 }
 
 .ct-mark {
@@ -3627,71 +3628,20 @@ html {
 }
 
 /* ============================================================
-   CREAM SECTIONS: the old dark-blue surfaces are now cream with orange text
-   (how-section, nav reveal). The generation page is back on red-orange. Kept last so it wins over earlier rules.
+   CREAM: the nav reveal only. The generation / how-section surfaces keep their original dark blue.
    ============================================================ */
 :root {
-  --cream: #f8eedc;
-  --orange-ink: #a8571c;      /* text orange: readable on cream */
-  --orange-ink-soft: rgba(168, 87, 28, 0.72);
-  --orange-line: rgba(168, 87, 28, 0.28);
+  --cream: #26384b;
+  --orange-ink: #ffffff;
 }
 
-.how-section,
 .nav-reveal {
   background: var(--cream);
   color: var(--orange-ink);
 }
 
-.how-section :where(h1, h2, h3, h4, p, span, li, small, strong, em, b, label),
 .nav-reveal :where(a, button, span, svg) {
   color: var(--orange-ink) !important;
-}
-.how-section-copy p {
-  color: var(--orange-ink-soft) !important;
-}
-.how-section svg {
-  color: var(--orange-ink);
-  stroke: currentColor;
-}
-
-/* ---------- GENERATION page: red-orange background, white text ---------- */
-.generation-section {
-  background: linear-gradient(135deg, #b92713 0%, #e5481d 52%, #ff7a21 100%);
-  color: #fff;
-}
-.generation-section :where(h1, h2, h3, h4, strong, b, span, a, label, li) {
-  color: #fff;
-}
-.generation-section :where(p, small) {
-  color: rgba(255, 255, 255, 0.82);
-}
-.generation-highlight {
-  background: linear-gradient(100deg, #fff3d6, #ffd9a0 55%, #ffc27a);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent !important;
-}
-.generation-metrics .metric-glass {
-  border-bottom-color: rgba(255, 255, 255, 0.28);
-}
-.generation-metrics .metric-glass + .metric-glass {
-  border-left-color: rgba(255, 255, 255, 0.28);
-}
-.generation-stats-heading {
-  border-bottom-color: rgba(255, 255, 255, 0.34);
-}
-.generation-metrics .metric-glass p:first-of-type {
-  color: rgba(255, 255, 255, 0.7);
-}
-.generation-metrics .metric-glass p:last-child {
-  color: #fff;
-}
-.generation-metrics .metric-glass p:last-child span {
-  color: rgba(255, 255, 255, 0.75);
-}
-.generation-section::after {
-  background: radial-gradient(ellipse at center bottom, rgba(255, 140, 40, 0.38), rgba(255, 140, 40, 0.12) 30%, transparent 68%);
 }
 
 /* ============================================================
@@ -3743,4 +3693,77 @@ html {
 /* only the active part keeps a line + ring (the others stay hidden on every screen size) */
 .ins-lines g:not(.is-hot) line {
   opacity: 0.55;
+}
+
+/* ============================================================
+   INSIDE TILE section: cream background instead of white.
+   #specs is the runway (and the reduced-motion fallback).
+   ============================================================ */
+#specs,
+.ins-runway {
+  background:
+    radial-gradient(60% 46% at 50% 46%, #fff7e8 0%, rgba(255, 247, 232, 0) 72%),
+    #f8eedc;
+}
+
+/* the reduced-motion spec cards were white glass; warm them up to match */
+#specs .bg-white\/80 {
+  background-color: rgba(255, 250, 240, 0.85);
+}
+
+/* ============================================================
+   DEPLOYMENTS: isometric 3D scenes (components/DeploymentIso.tsx)
+   ============================================================ */
+.iso-flow {
+  stroke-dasharray: 5 9;
+  animation: iso-flow 1.6s linear infinite;
+}
+
+.iso-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iso-pulse 3.2s ease-in-out infinite;
+}
+
+.iso-glow {
+  filter: drop-shadow(0 0 5px rgba(243, 174, 98, 0.75));
+}
+
+@keyframes iso-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes iso-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-flow,
+  .iso-pulse {
+    animation: none;
+  }
+}
+
+/* Touch devices do not need SVG blur or animated flow passes; both are costly
+   while the deployment track is composited during a phone scroll. */
+@media (hover: none), (pointer: coarse) {
+  .deployment-iso [filter],
+  .deployment-iso .iso-glow {
+    filter: none !important;
+  }
+
+  .deployment-iso .iso-flow,
+  .deployment-iso .iso-pulse {
+    animation: none;
+  }
 }

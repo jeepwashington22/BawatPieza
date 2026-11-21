@@ -15,6 +15,7 @@ const consumptionMap: Record<number, { footsteps: number; generation: number; vo
 
 export default function AccumulatedGeneration() {
   const sectionRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [isActive, setIsActive] = useState(false);
   const [days, setDays] = useState(7);
 
@@ -23,7 +24,16 @@ export default function AccumulatedGeneration() {
     if (!section) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => setIsActive(entry.isIntersecting),
+      ([entry]) => {
+        setIsActive(entry.isIntersecting);
+        const video = videoRef.current;
+        if (!video) return;
+        if (entry.isIntersecting) {
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
       { threshold: 0.35 },
     );
 
@@ -39,7 +49,7 @@ export default function AccumulatedGeneration() {
       id="generation"
       className={`generation-section relative overflow-hidden px-4 py-24 sm:px-6 lg:px-8 lg:py-32 ${isActive ? "is-active" : ""}`}
     >
-      <video className="how-section-video" autoPlay loop muted playsInline aria-hidden="true" tabIndex={-1}>
+      <video ref={videoRef} className="how-section-video" autoPlay loop muted playsInline aria-hidden="true" tabIndex={-1}>
         <source src="/21782-321298091.mp4" type="video/mp4" />
       </video>
       <div aria-hidden="true" className="how-section-wash" />

@@ -14,6 +14,7 @@ import HeroTileScroll, { TileModel } from "@/components/HeroTileScroll";
 import HowItWorks from "@/components/HowItWorks";
 import WhatsInsideScroll from "@/components/WhatsInsideScroll";
 import Footer from "@/components/Footer";
+import DeploymentIso, { type SceneKey } from "@/components/DeploymentIso";
 import Faqs01 from "@/components/ui/faqs-01";
 import HomeNav from "@/components/HomeNav";
 import ContactSection from "@/components/ContactSection";
@@ -26,10 +27,17 @@ const STEPS = [
   { n: "04", icon: Lightbulb, title: "Stored charge powers real loads", body: "Walkway lighting, signage and charging ports draw down the bank before the grid does." },
 ];
 
-const DEPLOYMENTS = [
-  { tag: "High traffic", title: "Campus gate pathways", body: "Covered entrances see constant, predictable foot traffic, ideal for steady daily harvest and lighting the walk home.", image: "/images/campus.jpg" },
-  { tag: "Everyday routes", title: "Corridors", body: "Indoor routes between classrooms and offices where lighting already runs all day, a natural fit for self-powered fixtures.", image: "/images/school-corridor.jpeg" },
-  { tag: "Off-grid ready", title: "Low-draw fixtures", body: "Signage, LED strips and phone-charging ports need very little power, exactly the loads a footstep can carry.", image: "/images/sidewalk.jpg" },
+/* backdrop behind each isometric model: soft dusk at the top fading into the section's dark base */
+const SCENE_BG: Record<SceneKey, string> = {
+  gate: "linear-gradient(180deg,#a8979a 0%,#5d5662 34%,#1a1f2b 74%,#0a101a 100%)",
+  corridor: "linear-gradient(180deg,#8f9aa8 0%,#4d5666 34%,#171d29 74%,#0a101a 100%)",
+  fixtures: "linear-gradient(180deg,#9a8f9f 0%,#524b63 34%,#161b29 74%,#0a101a 100%)",
+};
+
+const DEPLOYMENTS: { tag: string; title: string; body: string; scene: SceneKey }[] = [
+  { tag: "High traffic", title: "Campus gate pathways", body: "Covered entrances see constant, predictable foot traffic, ideal for steady daily harvest and lighting the walk home.", scene: "gate" },
+  { tag: "Everyday routes", title: "Corridors", body: "Indoor routes between classrooms and offices where lighting already runs all day, a natural fit for self-powered fixtures.", scene: "corridor" },
+  { tag: "Off-grid ready", title: "Low-draw fixtures", body: "Signage, LED strips and phone-charging ports need very little power, exactly the loads a footstep can carry.", scene: "fixtures" },
 ];
 
 const SPECS: [string, string][] = [
@@ -192,14 +200,16 @@ export default function LandingPage() {
     if (!section || !track) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const last = DEPLOYMENTS.length - 1;
     const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
     const smooth = (t: number) => t * t * (3 - 2 * t);
-    const SMOOTHING = 7;
+    const SMOOTHING = coarsePointer ? 15 : 7;
+    let pinned = Math.max(1, section.offsetHeight - window.innerHeight);
+    let visible = false;
 
     const readTarget = () => {
       const rect = section.getBoundingClientRect();
-      const pinned = Math.max(1, section.offsetHeight - window.innerHeight);
       return clamp01(-rect.top / pinned);
     };
 
@@ -224,15 +234,16 @@ export default function LandingPage() {
     let rafId = 0;
     let shown = readTarget();
     let lastTs = 0;
+    let desiredScroll = shown;
 
     const tick = (ts: number) => {
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
       lastTs = ts;
-      const target = readTarget();
-      shown = reduceMotion ? target : shown + (target - shown) * (1 - Math.exp(-dt * SMOOTHING));
+      const target = desiredScroll;
+      shown = reduceMotion || coarsePointer ? target : shown + (target - shown) * (1 - Math.exp(-dt * SMOOTHING));
       if (Math.abs(target - shown) < 0.0002) shown = target;
       apply(shown);
-      if (shown !== target) {
+      if (visible && shown !== target) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -240,17 +251,39 @@ export default function LandingPage() {
       }
     };
     const kick = () => {
+      desiredScroll = readTarget();
+      if (!visible) return;
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
+    const onResize = () => {
+      pinned = Math.max(1, section.offsetHeight - window.innerHeight);
+      kick();
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          desiredScroll = readTarget();
+          kick();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          lastTs = 0;
+        }
+      },
+      { rootMargin: "10% 0px" },
+    );
 
     apply(shown);
+    observer.observe(section);
     window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", kick);
+    window.addEventListener("resize", onResize);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
       window.removeEventListener("scroll", kick);
-      window.removeEventListener("resize", kick);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -318,17 +351,19 @@ export default function LandingPage() {
       >
         <div className="sticky top-0 h-dvh overflow-hidden">
           <div ref={deployTrackRef} className="flex h-full w-[300vw] will-change-transform">
-            {DEPLOYMENTS.map(({ tag, title, body, image }, index) => (
+            {DEPLOYMENTS.map(({ tag, title, body, scene }, index) => (
               <article
                 key={title}
                 className={`group relative flex h-dvh w-screen shrink-0 items-center overflow-hidden transition-[opacity] duration-700 ${activeDeployment === index ? "opacity-100" : "opacity-90"}`}
-                style={{
-                  backgroundImage: `url(${image})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
+                style={{ background: SCENE_BG[scene] }}
               >
-                <div className="pointer-events-none absolute inset-0 bg-black/45" />
+                {/* isometric 3D model of the site: right side on desktop, upper half on phones */}
+                <div className="pointer-events-none absolute inset-x-0 top-20 h-[40%] sm:h-[44%] lg:inset-y-0 lg:left-auto lg:right-0 lg:h-full lg:w-[62%] lg:pb-10 lg:pt-20">
+                  {Math.abs(activeDeployment - index) <= 1 ? (
+                    <DeploymentIso scene={scene} className="h-full w-full" />
+                  ) : null}
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a101a]/90 via-[#0a101a]/25 to-transparent lg:bg-gradient-to-r lg:from-[#0a101a]/85 lg:via-[#0a101a]/20 lg:to-transparent" />
                 <div className={`relative z-10 mx-auto flex h-full w-full max-w-7xl items-end px-6 pb-24 pt-24 transition-all duration-700 sm:px-10 sm:pb-28 lg:px-16 ${activeDeployment === index ? "translate-y-0 opacity-100" : "translate-y-5 opacity-60"}`}>
                   <div className="max-w-2xl">
                     {index === 0 && (
