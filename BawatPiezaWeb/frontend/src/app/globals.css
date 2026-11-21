@@ -3766,4 +3766,12 @@ html {
   .deployment-iso .iso-pulse {
     animation: none;
   }
+
+  /* Keep touch scrolling as a compositor operation instead of repainting
+     expensive glass and 3D surfaces on every pointer frame. */
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
 }

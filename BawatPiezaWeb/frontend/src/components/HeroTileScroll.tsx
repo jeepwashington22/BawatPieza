@@ -569,6 +569,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     if (!runway || !pin || !cam || !scene) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
 
     // grab animated layers once; no DOM queries inside the frame loop
     const one = (role: string) => scene.querySelector<HTMLElement>(`[data-role="${role}"]`);
@@ -658,9 +659,11 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     const readTarget = () => {
       const rect = runway.getBoundingClientRect();
       const distance = Math.max(1, runway.offsetHeight - pin.offsetHeight);
+      cachedRunwayBottom = rect.bottom;
       return clamp01(-rect.top / distance);
     };
 
+    let cachedRunwayBottom = runway.getBoundingClientRect().bottom;
     const apply = (p: number) => {
       /* camera: gentle zoom + re-centre, then slow yaw while opening */
       const z = easeInOut(range(p, T.zoom));
@@ -784,7 +787,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
         if (navReveal) {
           paintFoot(navReveal, B, cx, cy, full);
           // the bar goes back to the brand gradient once the section has scrolled past it
-          const bottom = runway.getBoundingClientRect().bottom;
+          const bottom = cachedRunwayBottom;
           navReveal.style.opacity = clamp01((bottom - 30) / 34).toFixed(3);
         }
       }
@@ -808,16 +811,19 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     let rafId = 0;
     let shown = readTarget();
     let lastTs = 0;
+    let visible = false;
 
     /* Frame-rate independent smoothing: same feel at 60, 120 or 144 Hz. */
     const tick = (ts: number) => {
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
       lastTs = ts;
       const target = readTarget(); // read first, then write: no layout thrash
-      shown += (target - shown) * (1 - Math.exp(-dt * SMOOTHING));
+      shown = coarsePointer
+        ? target
+        : shown + (target - shown) * (1 - Math.exp(-dt * SMOOTHING));
       if (Math.abs(target - shown) < 0.00025) shown = target;
-      apply(shown);
-      if (shown !== target) {
+      if (visible) apply(shown);
+      if (visible && shown !== target) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -825,15 +831,32 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
       }
     };
     const kick = () => {
+      if (!visible) return;
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
     const onResize = () => {
       measure();
       kick();
     };
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          shown = readTarget();
+          apply(shown);
+          kick();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          lastTs = 0;
+        }
+      },
+      { rootMargin: "10% 0px" },
+    );
 
     apply(shown);
     cam.style.opacity = "1"; // reveal after the first correct placement (no jump)
+    visibilityObserver.observe(runway);
 
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("resize", onResize);
@@ -843,6 +866,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      visibilityObserver.disconnect();
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", onResize);
       ro.disconnect();

@@ -291,6 +291,10 @@ export default function WhatsInsideScroll({
     const cam = camRef?.current ?? null;
     const scene = sceneRef?.current ?? null;
     const shadow = scene?.querySelector<HTMLElement>(".t3-shadow") ?? null;
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const scrollSmoothing = coarsePointer ? 14 : SMOOTHING;
+    const openDuration = coarsePointer ? 1500 : OPEN_MS;
+    const closeDuration = coarsePointer ? 900 : CLOSE_MS;
 
     // opened tile
     const q = (role: string) => iScene.querySelector<HTMLElement>(`[data-role="${role}"]`);
@@ -622,8 +626,7 @@ export default function WhatsInsideScroll({
     };
 
     const apply = (p: number) => {
-      const rect = runway.getBoundingClientRect();
-      const enter = clamp01((vh - rect.top) / vh);
+      const enter = clamp01((vh - cachedRunwayTop) / vh);
 
       // INSIDE TILE: pops up as the section arrives, then zooms in with the scroll
       const pop = 0.58 + 0.42 * easeOutBack(range(enter, [0.3, 1]));
@@ -671,20 +674,25 @@ export default function WhatsInsideScroll({
     const readTarget = () => {
       const r = runway.getBoundingClientRect();
       const distance = Math.max(1, runway.offsetHeight - pin.offsetHeight);
+      cachedRunwayTop = r.top;
       return clamp01(-r.top / distance);
     };
 
+    let cachedRunwayTop = runway.getBoundingClientRect().top;
     let rafId = 0;
     let shown = readTarget();
     let lastTs = 0;
+    let visible = false;
     const tick = (ts: number) => {
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
       lastTs = ts;
       const target = readTarget();
-      shown += (target - shown) * (1 - Math.exp(-dt * SMOOTHING));
+      shown = coarsePointer
+        ? target
+        : shown + (target - shown) * (1 - Math.exp(-dt * scrollSmoothing));
       if (Math.abs(target - shown) < 0.00025) shown = target;
-      apply(shown);
-      if (shown !== target) {
+      if (visible) apply(shown);
+      if (visible && shown !== target) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -692,8 +700,24 @@ export default function WhatsInsideScroll({
       }
     };
     const kick = () => {
+      if (!visible) return;
       if (!rafId) rafId = requestAnimationFrame(tick);
     };
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          shown = readTarget();
+          apply(shown);
+          kick();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          lastTs = 0;
+        }
+      },
+      { rootMargin: "10% 0px" },
+    );
 
     /* ---------- open / close ---------- */
     let openRaf = 0;
@@ -701,9 +725,8 @@ export default function WhatsInsideScroll({
     const openStep = (ts: number) => {
       const dt = openLast ? Math.min(60, ts - openLast) : 16;
       openLast = ts;
-      openT = clamp01(openT + (openGoal ? dt / OPEN_MS : -dt / CLOSE_MS));
+      openT = clamp01(openT + (openGoal ? dt / openDuration : -dt / closeDuration));
       paintOpen();
-      apply(shown);
       if (openT !== openGoal) {
         openRaf = requestAnimationFrame(openStep);
       } else {
@@ -794,7 +817,7 @@ export default function WhatsInsideScroll({
         runOpen();
         window.setTimeout(() => {
           if (openGoal) closeRef.current?.focus({ preventScroll: true });
-        }, OPEN_MS * 0.85);
+        }, openDuration * 0.85);
       },
       close: () => {
         if (openGoal === 0) return;
@@ -805,7 +828,7 @@ export default function WhatsInsideScroll({
         runZoom();
         window.setTimeout(() => {
           if (!openGoal) hotspotRef.current?.focus({ preventScroll: true });
-        }, CLOSE_MS);
+        }, closeDuration);
       },
       refresh: () => {
         if (openT > 0) paintOpen();
@@ -836,6 +859,7 @@ export default function WhatsInsideScroll({
     measure();
     apply(shown);
     paintOpen();
+    visibilityObserver.observe(runway);
 
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("resize", onResize);
@@ -853,6 +877,7 @@ export default function WhatsInsideScroll({
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", onResize);
       ro.disconnect();
+      visibilityObserver.disconnect();
       ctrlRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
