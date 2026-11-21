@@ -10,32 +10,16 @@ export type HowStep = {
   body: string;
 };
 
-const FALL_MS = 1100;
-const SETTLE_AT = 900; // the tile only turns a little after landing, it no longer slides
-const SETTLE_MS = 700;
-const CONTENT_AT = 1100;
+const TILE_FADE_MS = 500; // the tile shows first...
+const TEXT_AT = 650; // ...then the heading and cards animate in after it
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const CLOSED_W = 517;
 const CLOSED_H = 300;
 const CLOSED_CY = -31;
-
-function airborne(t: number) {
-  if (t <= 0) return 1;
-  if (t >= 1) return 0;
-  const LAND = 0.72;
-  if (t < LAND) {
-    const k = t / LAND;
-    return 1 - k * k;
-  }
-  const k = (t - LAND) / (1 - LAND);
-  return 0.045 * Math.sin(Math.PI * k) * (1 - k);
-}
-
 
 /* A tall section can never be 35% visible on a short screen (a phone held sideways, say),
    so the trigger is "35% of the section OR 40% of the screen, whichever is smaller". */
@@ -115,32 +99,44 @@ export default function HowItWorks({
       if (el) el.style.transform = `translate3d(0,0,${z}px)`;
     };
 
-    place(one("plate"), zPlate);
-    place(one("copper"), zCopper);
-    place(one("mech"), zMech);
-    place(one("frame"), zFrame);
+    /* The tile is shared with WhatsInsideScroll, which opens it up into an exploded view.
+       Without the fall hiding things, any leftover exploded state would now be visible here,
+       so every time this section shows the tile we put every layer back in the CLOSED form. */
+    const applyClosed = () => {
+      for (const role of ["plate", "copper", "mech", "frame", "gear", "gear2", "spindle"]) {
+        const el = one(role);
+        if (el) el.style.opacity = "";
+      }
 
-    const gear = one("gear");
-    const gear2 = one("gear2");
-    if (gear) gear.style.transform = "translate3d(-45px,-45px,15px) rotateZ(0deg)";
-    if (gear2) gear2.style.transform = "translate3d(-44px,-44px,13px) rotateZ(0deg)";
+      place(one("plate"), zPlate);
+      place(one("copper"), zCopper);
+      place(one("mech"), zMech);
+      place(one("frame"), zFrame);
 
-    const spindle = one("spindle");
-    if (spindle) {
-      const base = zMech + 16;
-      const k = Math.max(0.05, (zCopper - base) / 60);
-      spindle.style.transform = `translate3d(0,0,${base}px) scale3d(1,1,${k.toFixed(4)})`;
-    }
+      const gear = one("gear");
+      const gear2 = one("gear2");
+      if (gear) gear.style.transform = "translate3d(-45px,-45px,15px) rotateZ(0deg)";
+      if (gear2) gear2.style.transform = "translate3d(-44px,-44px,13px) rotateZ(0deg)";
 
-    const kRod = Math.max(0.05, (zPlate - 8) / 100);
-    for (const rod of Array.from(scene.querySelectorAll<HTMLElement>('[data-role="rod"]'))) {
-      rod.style.transform = `translate3d(0,0,8px) scale3d(1,1,${kRod.toFixed(4)})`;
-    }
+      const spindle = one("spindle");
+      if (spindle) {
+        const base = zMech + 16;
+        const k = Math.max(0.05, (zCopper - base) / 60);
+        spindle.style.transform = `translate3d(0,0,${base}px) scale3d(1,1,${k.toFixed(4)})`;
+      }
+
+      const kRod = Math.max(0.05, (zPlate - 8) / 100);
+      for (const rod of Array.from(scene.querySelectorAll<HTMLElement>('[data-role="rod"]'))) {
+        rod.style.transform = `translate3d(0,0,8px) scale3d(1,1,${kRod.toFixed(4)})`;
+      }
+    };
+
+    applyClosed();
 
     let vw = 1;
     let vh = 1;
-    let scale = 1; // one size for the whole fall: the tile lands and stays
-    let fallDist = 0;
+    let scale = 1; // one size: the tile just sits there
+    let fallDist = 0; // only used to park the tile off-screen while hidden
     let center = 0; // where the tile's centre sits, px from the top of the section
 
     const measure = () => {
@@ -154,7 +150,7 @@ export default function HowItWorks({
       fallDist = center + 150 * scale + 40;
     };
 
-    // air: 1 = still above the screen, 0 = landed. settle: yaw turn only, no sliding.
+    // air: 1 = parked above the screen (hidden), 0 = in place. settle: final yaw turn (0..1).
     const pose = (air: number, settle: number) => {
       const sh = stage?.clientHeight || vh; // the shared tile layer is one screen tall
       const y = center - 0.5 * sh - CLOSED_CY * scale - fallDist * air;
@@ -173,16 +169,16 @@ export default function HowItWorks({
     measure();
 
     let rafId = 0;
-    let timer = 0;
     let resetTimer = 0;
-    let state: "idle" | "playing" | "in" = "idle";
+    let textTimer = 0;
+    let state: "idle" | "in" = "idle";
     let inView = false;
 
     const stopAnim = () => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
-      window.clearTimeout(timer);
       window.clearTimeout(resetTimer);
+      window.clearTimeout(textTimer);
     };
 
     const hideNow = () => {
@@ -193,30 +189,39 @@ export default function HowItWorks({
       state = "idle";
     };
 
+    // No fall here any more: the tile is simply there when the section comes into view.
+    // The falling moment now belongs to the WhatsInsideScroll section.
     const play = () => {
       hideNow();
-      cam.style.transition = "none";
-      section.classList.add("is-play"); // BAWATPIEZA wordmark fades in behind the falling tile
+      applyClosed(); // always show the closed tile, whatever the exploded view left behind
+      measure(); // fresh size, so the tile never appears at a stale scale
+
       if (reduceMotion) {
+        section.classList.add("is-play", "is-in");
         pose(0, 1);
-        section.classList.add("is-in");
         state = "in";
         return;
       }
-      state = "playing";
+
+      // 1) the tile (and the big wordmark behind it) show first
+      section.classList.add("is-play");
+      void cam.offsetHeight; // flush the hidden state so the fade really transitions
+      cam.style.transition = `opacity ${TILE_FADE_MS}ms ease`;
+      state = "in";
+
+      // keep the tile pinned to its final size and pose while the section settles
+      // (fonts, late layout, the other sections writing to the shared tile)
       const t0 = performance.now();
-      timer = window.setTimeout(() => section.classList.add("is-in"), CONTENT_AT);
-      const frame = (now: number) => {
-        const t = now - t0;
-        pose(airborne(clamp01(t / FALL_MS)), easeInOut(clamp01((t - SETTLE_AT) / SETTLE_MS)));
-        if (t < SETTLE_AT + SETTLE_MS) {
-          rafId = requestAnimationFrame(frame);
-        } else {
-          pose(0, 1);
-          state = "in";
-        }
+      const hold = (now: number) => {
+        if (state !== "in") return;
+        measure();
+        pose(0, 1);
+        rafId = now - t0 < TEXT_AT + 500 ? requestAnimationFrame(hold) : 0;
       };
-      rafId = requestAnimationFrame(frame);
+      rafId = requestAnimationFrame(hold);
+
+      // 2) only then the heading and the cards animate in
+      textTimer = window.setTimeout(() => section.classList.add("is-in"), TEXT_AT);
     };
 
     const exit = () => {
@@ -255,7 +260,7 @@ export default function HowItWorks({
     io.observe(section);
 
     const onVisibility = () => {
-      if (document.visibilityState === "visible" && inView) play();
+      if (document.visibilityState === "visible" && inView && state === "idle") play();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -271,7 +276,6 @@ export default function HowItWorks({
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      window.clearTimeout(timer);
       window.clearTimeout(resetTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
