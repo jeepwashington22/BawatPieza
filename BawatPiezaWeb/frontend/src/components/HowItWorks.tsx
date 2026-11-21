@@ -36,6 +36,51 @@ function airborne(t: number) {
   return 0.045 * Math.sin(Math.PI * k) * (1 - k);
 }
 
+
+/* A tall section can never be 35% visible on a short screen (a phone held sideways, say),
+   so the trigger is "35% of the section OR 40% of the screen, whichever is smaller". */
+const NEED = 0.35;
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
+const isEnough = (e: IntersectionObserverEntry) =>
+  e.intersectionRatio >= NEED ||
+  e.intersectionRect.height >= Math.min(e.boundingClientRect.height * NEED, window.innerHeight * 0.4);
+const isLeaving = (e: IntersectionObserverEntry) =>
+  e.intersectionRect.height < Math.min(e.boundingClientRect.height * 0.2, window.innerHeight * 0.2);
+
+/** Where the closed tile parks inside #how. WhatsInsideScroll imports this too, so both stay in step.
+    `center` is the tile's centre in px from the top of the section; because the section is about one
+    screen tall, that is also its position on screen when the section is in view. */
+export function howTileLayout(how: HTMLElement) {
+  const hw = how.clientWidth;
+  const hh = how.clientHeight;
+  const head = how.querySelector<HTMLElement>(".hw-head");
+  const steps = how.querySelector<HTMLElement>(".hw-steps");
+  if (hw < 1024) {
+    // phones and tablets: heading + swipeable cards take what they need, the tile gets what is left above
+    const room = window.innerHeight - (head?.offsetHeight ?? 120) - (steps?.offsetHeight ?? 200) - 40;
+    const area = Math.max(170, Math.min(hw * 0.85, 440, room));
+    return {
+      hw,
+      hh,
+      area,
+      scale: Math.min((hw * 0.74) / CLOSED_W, (area * 0.6) / CLOSED_H),
+      center: area / 2,
+    };
+  }
+  // desktop: fit the tile in the gap between the heading and the glass row, so short windows can't overlap them
+  const top = head ? head.offsetTop + head.offsetHeight : hh * 0.25;
+  const bottom = steps ? steps.offsetTop : hh * 0.8;
+  const gap = Math.max(hh * 0.3, bottom - top);
+  const roomy = gap >= (hh * 0.46) / 0.95; // plenty of space: keep the original look
+  return {
+    hw,
+    hh,
+    area: 0,
+    scale: Math.min((hw * 0.5) / CLOSED_W, Math.min(hh * 0.46, gap * 0.95) / CLOSED_H),
+    center: roomy ? hh * 0.47 : top + gap / 2,
+  };
+}
+
 export default function HowItWorks({
   steps = [],
   stageRef,
@@ -96,30 +141,27 @@ export default function HowItWorks({
     let vh = 1;
     let scale = 1; // one size for the whole fall: the tile lands and stays
     let fallDist = 0;
-    let frac = 0.5; // where the tile's centre sits, as a fraction of the section height
+    let center = 0; // where the tile's centre sits, px from the top of the section
 
     const measure = () => {
-      vw = section.clientWidth;
-      vh = section.clientHeight;
-      if (vw < 1024) {
-        const area = Math.min(vw * 0.85, 440);
-        scale = Math.min((vw * 0.74) / CLOSED_W, (area * 0.6) / CLOSED_H);
-        frac = area / 2 / vh;
-      } else {
-        // centred between the small heading on top and the glass row at the bottom
-        scale = Math.min((vw * 0.5) / CLOSED_W, (vh * 0.46) / CLOSED_H);
-        frac = 0.47;
-      }
-      fallDist = frac * vh + 150 * scale + 40;
+      const L = howTileLayout(section);
+      vw = L.hw;
+      vh = L.hh;
+      scale = L.scale;
+      center = L.center;
+      // CSS reads this so the reserved band is exactly as tall as the tile area
+      section.style.setProperty("--hw-area", `${L.area.toFixed(0)}px`);
+      fallDist = center + 150 * scale + 40;
     };
 
     // air: 1 = still above the screen, 0 = landed. settle: yaw turn only, no sliding.
     const pose = (air: number, settle: number) => {
-      const y = (frac - 0.5) * vh - CLOSED_CY * scale - fallDist * air;
+      const sh = stage?.clientHeight || vh; // the shared tile layer is one screen tall
+      const y = center - 0.5 * sh - CLOSED_CY * scale - fallDist * air;
       cam.style.transform = `translate3d(0px, ${y.toFixed(2)}px, 0) scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, ${scale.toFixed(4)})`;
 
-      const sy = vh * 0.5 + y + CLOSED_CY * scale;
-      if (stage) stage.style.perspectiveOrigin = `${(vw / 2).toFixed(1)}px ${(sy - vh * 0.05).toFixed(1)}px`;
+      const sy = sh * 0.5 + y + CLOSED_CY * scale;
+      if (stage) stage.style.perspectiveOrigin = `${(vw / 2).toFixed(1)}px ${(sy - sh * 0.05).toFixed(1)}px`;
 
       cam.style.opacity = smooth(clamp01((sy - 60) / 90)).toFixed(3);
 
@@ -196,10 +238,10 @@ export default function HowItWorks({
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.intersectionRatio >= 0.35) {
+          if (isEnough(e)) {
             inView = true;
             if (state === "idle") play();
-          } else if (e.intersectionRatio < 0.2) {
+          } else if (isLeaving(e)) {
             inView = false;
             // Only hide the tile when scrolling UP out of the section into the Hero
             if (e.boundingClientRect.top > 0) {
@@ -208,7 +250,7 @@ export default function HowItWorks({
           }
         }
       },
-      { threshold: [0, 0.2, 0.35] },
+      { threshold: THRESHOLDS },
     );
     io.observe(section);
 
@@ -225,6 +267,7 @@ export default function HowItWorks({
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(onResize);
     ro.observe(section);
+    document.fonts?.ready.then(onResize);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);

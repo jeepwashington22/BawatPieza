@@ -38,6 +38,20 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/* A tall section can never be 35% visible on a short screen (a phone held sideways, say),
+   so the trigger is "35% of the section OR 40% of the screen, whichever is smaller". */
+const NEED = 0.35;
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
+const isEnough = (e: IntersectionObserverEntry) =>
+  e.intersectionRatio >= NEED ||
+  e.intersectionRect.height >= Math.min(e.boundingClientRect.height * NEED, window.innerHeight * 0.4);
+const isLeaving = (e: IntersectionObserverEntry) =>
+  e.intersectionRect.height < Math.min(e.boundingClientRect.height * 0.2, window.innerHeight * 0.2);
+
+/** Side-by-side layout: any desktop, or a wide landscape screen (phones and tablets turned sideways).
+    Keep this identical to the media query in responsive-fixes.css. */
+const SPLIT_QUERY = "(min-width: 1024px), (min-width: 640px) and (min-aspect-ratio: 13/10)";
+
 /** 1 = still above the screen, 0 = landed (with a tiny bounce) */
 function airborne(t: number) {
   if (t <= 0) return 1;
@@ -101,17 +115,21 @@ export default function ContactSection() {
     const measure = () => {
       vw = section.clientWidth;
       vh = section.clientHeight;
-      if (vw >= 1024) {
+      // the section can be taller than the screen (stacked form), so size against what is actually visible
+      const ih = Math.min(vh, window.innerHeight);
+      if (window.matchMedia(SPLIT_QUERY).matches) {
         // tile ends up centred in the right half
-        scale = Math.min((vw * 0.5 * 0.72) / CLOSED_W, (vh * 0.36) / CLOSED_H);
-        frac = 0.5;
+        scale = Math.min((vw * 0.5 * 0.72) / CLOSED_W, (ih * 0.36) / CLOSED_H);
+        frac = ih / 2 / vh;
         dxEnd = vw * 0.25;
+        section.style.setProperty("--ct-area", "0px");
       } else {
-        // stacked: the tile stays centred above the panel
-        const area = Math.min(vw * 0.95, 460);
+        // stacked: the tile stays centred above the panel, and never takes more than ~60% of the screen height
+        const area = Math.min(vw * 0.95, 460, Math.max(260, window.innerHeight * 0.6));
         scale = Math.min((vw * 0.7) / CLOSED_W, (area * 0.45) / CLOSED_H);
         frac = area / 2 / vh;
         dxEnd = 0;
+        section.style.setProperty("--ct-area", `${area.toFixed(0)}px`); // CSS reserves exactly this much room
       }
       fallDist = frac * vh + 150 * scale + 40;
     };
@@ -211,7 +229,7 @@ export default function ContactSection() {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.intersectionRatio >= 0.35) {
+          if (isEnough(e)) {
             inView = true;
             if (state === "idle") play();
           } else if (e.intersectionRatio === 0) {
@@ -220,7 +238,7 @@ export default function ContactSection() {
           }
         }
       },
-      { threshold: [0, 0.35] },
+      { threshold: THRESHOLDS },
     );
     io.observe(section);
 
@@ -296,7 +314,7 @@ export default function ContactSection() {
               Make every step <span className={GRADIENT_TEXT}>count.</span>
             </h2>
             <p
-              className="ct-rise mt-4 max-w-md text-sm leading-relaxed text-white/90 sm:text-base"
+              className="ct-rise ct-lede mt-4 max-w-md text-sm leading-relaxed text-white/90 sm:text-base"
               style={{ "--i": 2 } as CSSProperties}
             >
               Tell us where people walk. We’ll help you turn that everyday movement into a smarter, more useful pathway.
@@ -344,7 +362,7 @@ export default function ContactSection() {
             </form>
 
             <ol
-              className="ct-rise mt-6 grid gap-4 border-t border-white/30 pt-5 sm:grid-cols-3"
+              className="ct-rise ct-steps mt-6 grid gap-4 border-t border-white/30 pt-5 sm:grid-cols-3"
               style={{ "--i": 4 } as CSSProperties}
             >
               {NEXT_STEPS.map(([n, title, body]) => (

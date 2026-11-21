@@ -610,9 +610,48 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
       // measured at scale 1 (perspective included):
       //   closed ≈ 517 wide, spans y -181 → +119 around the scene origin
       //   open   ≈ 530 wide, spans y -411 → +114
-      restScale = Math.min(Math.min(W * 0.95, 832) / 517, (Hh * 0.42) / 300);
-      openScale = Math.max(restScale, Math.min((Hh - 130) / 525, (W * 0.92) / 530));
-      restY = Hh * 0.45 - 119 * restScale; // closed tile sits at the bottom of the hero
+      const rs = Math.min(Math.min(W * 0.95, 832) / 517, (Hh * 0.42) / 300);
+      openScale = Math.max(rs, Math.min((Hh - 130) / 525, (W * 0.92) / 530));
+      restScale = rs;
+      restY = Hh * 0.45 - 119 * rs; // closed tile sits at the bottom of the hero
+
+      /* phones: the text can't share space with the tile, so stack it from the top
+         (quote, then the tech note, then the stats strip) and fit the tile into the gap
+         above the headline instead of parking it on the bottom edge */
+      const quoteEl = quoteRef.current;
+      const techEl = technologyRef.current;
+      const cardEl = overviewMetricsRef.current;
+      const copyEl = copyRef.current;
+      if (W <= 640 && quoteEl && cardEl && copyEl) {
+        const GAP = 12;
+        let cursor = quoteEl.offsetTop + quoteEl.offsetHeight + GAP;
+        if (techEl && getComputedStyle(techEl).display !== "none") {
+          techEl.style.top = `${cursor}px`;
+          cursor += techEl.offsetHeight + GAP;
+        }
+        cardEl.style.top = `${cursor}px`;
+        cardEl.style.bottom = "auto";
+        cursor += cardEl.offsetHeight + GAP;
+        const bandTop = cursor;
+        const bandH = Math.max(120, copyEl.offsetTop - GAP - bandTop);
+        restScale = Math.min(rs, (bandH * 0.96) / 300);
+        // closed tile is centred 31 units above its origin, so origin = centre + 31 * scale
+        restY = bandTop + bandH / 2 + 31 * restScale - Hh / 2;
+        // BAWATPIEZA mark: tuck it behind the tile's back edge (tile top = centre - 150 * scale) instead of
+        // leaving it up where the text is, so it reads as a backdrop and never touches a line of copy
+        const wm = wordmarkRef.current;
+        if (wm) {
+          const tileTop = bandTop + bandH / 2 - 150 * restScale;
+          wm.style.top = `${Math.max(bandTop, tileTop - wm.offsetHeight * 0.45).toFixed(1)}px`;
+        }
+      } else {
+        if (wordmarkRef.current) wordmarkRef.current.style.top = "";
+        for (const el of [techEl, cardEl]) {
+          if (!el) continue;
+          el.style.top = "";
+          el.style.bottom = "";
+        }
+      }
       openY = 26 + 148 * openScale; // open tile is centred below the nav
     };
 
@@ -761,6 +800,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
         measure();
         apply(0);
       };
+      document.fonts?.ready.then(onResizeStatic);
       window.addEventListener("resize", onResizeStatic);
       return () => window.removeEventListener("resize", onResizeStatic);
     }
@@ -799,6 +839,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(onResize);
     ro.observe(pin);
+    document.fonts?.ready.then(onResize); // headline size depends on the webfont
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);

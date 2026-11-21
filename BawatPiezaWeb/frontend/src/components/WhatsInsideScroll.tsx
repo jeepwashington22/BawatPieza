@@ -16,6 +16,7 @@ import InsideTileModel, {
   type LayerKey,
   type Part,
 } from "@/components/InsideTileModel";
+import { howTileLayout } from "./HowItWorks";
 
 /* =====================================================================
    WHAT'S INSIDE ONE TILE
@@ -44,6 +45,23 @@ const NAV = 72; // px kept clear for the fixed site nav
 /* clickable area over the closed tile, in tile units (multiplied by the tile's on-screen scale) */
 const HIT_W = 460;
 const HIT_H = 300;
+/* phones / tablets: the tile falls from where "How it works" parked it to the middle of the screen
+   as soon as you scroll into this section. FALL_RANGE is how much of the scroll it takes. */
+const FALL_RANGE: readonly [number, number] = [0, 0.14];
+const DROP_MS = 1000; // fall-in when the section is reached without the tile already on screen
+
+/** 1 = still above the screen, 0 = landed (small bounce at the end). Same curve as HowItWorks. */
+function airborne(t: number) {
+  if (t <= 0) return 1;
+  if (t >= 1) return 0;
+  const LAND = 0.72;
+  if (t < LAND) {
+    const k = t / LAND;
+    return 1 - k * k;
+  }
+  const k = (t - LAND) / (1 - LAND);
+  return 0.045 * Math.sin(Math.PI * k) * (1 - k);
+}
 
 /* ---------- thunderbolt mask (the transition shape) ---------- */
 const THUNDER_PATH = "M60 2 L20 56 L45 56 L36 98 L82 38 L56 38 L74 2 Z";
@@ -179,6 +197,39 @@ function proj(
 
 type Ctrl = { open: () => void; close: () => void; refresh: () => void; zoom: (i: number) => void };
 
+/** Pagination for the tile's parts: prev / one dot per part / next, plus a count.
+    `bare` is the dots-only version used inside the zoomed-part panel. */
+function PartPager({
+  names,
+  sel,
+  onStep,
+  atStart = false,
+  atEnd = false,
+}: {
+  names: string[];
+  sel: number;
+  onSelect?: (i: number) => void; // kept so callers don't change; the dots are gone (they covered the text)
+  onStep: (dir: 1 | -1) => void;
+  bare?: boolean;
+  atStart?: boolean;
+  atEnd?: boolean;
+}) {
+  const total = names.length;
+  return (
+    <div className="ins-pager" role="group" aria-label="Tile parts">
+      <button type="button" className="ins-pager-btn" onClick={() => onStep(-1)} disabled={atStart} aria-label="Previous parts">
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <span className="ins-pager-count" aria-hidden="true">
+        {`${sel + 1}/${total}`}
+      </span>
+      <button type="button" className="ins-pager-btn" onClick={() => onStep(1)} disabled={atEnd} aria-label="Next parts">
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export default function WhatsInsideScroll({
   specs,
   head,
@@ -256,9 +307,18 @@ export default function WhatsInsideScroll({
     let vh = 1;
     let persp = 2400;
     let isCompact = false;
+    let botPad = 214; // room kept under the opened tile for the bottom sheet (measured, see fit)
     // where HowItWorks parks the closed tile (same maths as HowItWorks.measure)
-    let baseY = 0;
+    let baseY = 0; // where the tile sits right now (between homeY and centerY on phones)
+    let homeY = 0; // where HowItWorks parks it
+    let centerY = 0; // where it lands in this section (phones: middle of the screen)
+    let fallK = 0; // 0 = at homeY, 1 = at centerY
     let baseScale = 1;
+    // drop-in: 1 = above the screen, 0 = landed
+    let drop = 0;
+    let dropT = 1;
+    let dropRaf = 0;
+    let dropLast = 0;
     // opened-tile fit
     let iS = 1;
     let iTx = 0;
@@ -293,19 +353,23 @@ export default function WhatsInsideScroll({
       persp = window.innerWidth <= 640 ? 2800 : 2400;
 
       const how = document.getElementById("how");
-      const hw = how ? how.clientWidth : vw;
-      const hh = how ? how.clientHeight : vh;
-      let frac = 0.47;
-      if (hw < 1024) {
-        const area = Math.min(hw * 0.85, 440);
-        baseScale = Math.min((hw * 0.74) / 517, (area * 0.6) / 300);
-        frac = area / 2 / hh;
-      } else {
-        baseScale = Math.min((hw * 0.5) / 517, (hh * 0.46) / 300);
+      if (how) {
+        const L = howTileLayout(how); // same maths as HowItWorks, so the tile doesn't jump between sections
+        baseScale = L.scale;
+        homeY = L.center - vh / 2 + 31 * baseScale; // vh = this pin = the shared tile layer
+        centerY = homeY;
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          // middle of the free space above the heading block (which sits at the bottom on phones)
+          const introH = intro.offsetHeight || 190;
+          const free = vh - 88 - introH - NAV;
+          const screenY = Math.min(vh * 0.5, NAV + Math.max(free, 0) / 2);
+          centerY = Math.max(homeY, screenY - vh / 2 + 31 * baseScale);
+        }
+        baseY = lerp(homeY, centerY, fallK);
       }
-      baseY = (frac - 0.5) * hh + 31 * baseScale;
 
-      const nowCompact = vw < 1000;
+      // must match the CSS breakpoint (max-width: 1023px), otherwise 1000-1023px gets a half-and-half layout
+      const nowCompact = window.matchMedia("(max-width: 1023px)").matches;
       if (nowCompact !== isCompact) {
         isCompact = nowCompact;
         setCompact(nowCompact);
@@ -316,7 +380,8 @@ export default function WhatsInsideScroll({
     /** Fit the opened tile between the top bar and the caption, with room for label columns. */
     const fit = () => {
       const topPad = NAV + (isCompact ? 70 : 56);
-      const botPad = isCompact ? 214 : 124;
+      // room kept under the opened tile for the bottom stack (caption, chips and the pager)
+      botPad = isCompact ? 232 : 124; // pager + part names + a 2-3 line caption
       const availH = Math.max(160, vh - topPad - botPad);
       const availW = isCompact ? vw * 0.94 : Math.min(vw * 0.44, 660);
       const yaw = YAW[1];
@@ -527,9 +592,33 @@ export default function WhatsInsideScroll({
       cam.style.transition = "none";
       cam.style.opacity = "1";
       const sc = (baseScale * k).toFixed(4);
-      cam.style.transform = `translate3d(0px, ${baseY.toFixed(2)}px, 0) scale3d(${sc}, ${sc}, ${sc})`;
-      scene.style.transform = `rotateX(${TILT}deg) rotateZ(${yaw.toFixed(3)}deg)`;
-      if (shadow) shadow.style.opacity = "1";
+      const y = baseY - drop * (centerY + 150 * baseScale * k + vh * 0.5 + 40);
+      cam.style.transform = `translate3d(0px, ${y.toFixed(2)}px, 0) scale3d(${sc}, ${sc}, ${sc})`;
+      scene.style.transform = `rotateX(${TILT}deg) rotateZ(${(yaw + 70 * drop).toFixed(3)}deg)`;
+      if (shadow) shadow.style.opacity = smooth(clamp01(1 - drop * 1.4)).toFixed(3);
+    };
+
+    /** Reached this section with the tile not on screen (jumped here, reloaded mid-page): let it fall in. */
+    const dropStep = (ts: number) => {
+      const dt = dropLast ? Math.min(50, ts - dropLast) : 16;
+      dropLast = ts;
+      dropT = clamp01(dropT + dt / DROP_MS);
+      drop = airborne(dropT);
+      apply(shown);
+      if (dropT < 1) {
+        dropRaf = requestAnimationFrame(dropStep);
+      } else {
+        dropRaf = 0;
+        dropLast = 0;
+        drop = 0;
+        apply(shown);
+      }
+    };
+    const startDrop = () => {
+      dropT = 0;
+      drop = 1;
+      dropLast = 0;
+      if (!dropRaf) dropRaf = requestAnimationFrame(dropStep);
     };
 
     const apply = (p: number) => {
@@ -552,11 +641,17 @@ export default function WhatsInsideScroll({
       const k = 1 + 0.09 * tk;
       closedK = k;
       closedTk = tk;
+      // phones: from where "How it works" left it down to the middle of the screen as you scroll in
+      fallK = centerY === homeY ? 0 : easeOutBack(range(p, FALL_RANGE));
+      baseY = lerp(homeY, centerY, fallK);
+
       if (p > 0.0005) {
+        if (!controlled && cam && centerY !== homeY && Number(cam.style.opacity || 0) < 0.5) startDrop();
         controlled = true;
         setTile(k, YAW[1] + 16 * tk);
       } else if (controlled) {
         controlled = false;
+        drop = 0;
         setTile(1, YAW[1]);
       }
 
@@ -629,7 +724,7 @@ export default function WhatsInsideScroll({
     /** Where the zoomed part sits on screen: the free area beside the side panel (or above it on narrow screens). */
     const focus = (): [number, number] =>
       isCompact
-        ? [vw / 2, (NAV + 60 + (vh - 250)) / 2]
+        ? [vw / 2, (NAV + 60 + (vh - (botPad + 18))) / 2]
         : [(vw - Math.min(368, vw * 0.36) - 20) / 2, (NAV + 56 + (vh - 40)) / 2];
 
     /** Camera (scale, tx, ty) that puts the selected part on the focus point. */
@@ -751,6 +846,7 @@ export default function WhatsInsideScroll({
       if (rafId) cancelAnimationFrame(rafId);
       if (openRaf) cancelAnimationFrame(openRaf);
       if (zRaf) cancelAnimationFrame(zRaf);
+      if (dropRaf) cancelAnimationFrame(dropRaf);
       iris.removeEventListener("wheel", stop);
       iris.removeEventListener("touchmove", stop);
       window.removeEventListener("keydown", onKey);
@@ -783,6 +879,41 @@ export default function WhatsInsideScroll({
   }, [sel]);
 
   /* ---------- reduced motion: static list, no pinned scene ---------- */
+  /* part-name carousel (phones / tablets): the arrows and dots page the row, tapping a name zooms in */
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [cur, setCur] = useState(0); // first part name in view
+  const goChip = (i: number) => {
+    const row = chipsRef.current;
+    const chip = row?.children[i] as HTMLElement | undefined;
+    const first = row?.children[0] as HTMLElement | undefined;
+    if (!row || !chip || !first) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollTo({ left: chip.offsetLeft - first.offsetLeft, behavior: smooth ? "smooth" : "auto" });
+  };
+  useEffect(() => {
+    const row = chipsRef.current;
+    if (!row) return;
+    const read = () => {
+      const kids = Array.from(row.children) as HTMLElement[];
+      if (!kids.length) return;
+      const base = kids[0].offsetLeft;
+      const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+      let idx = kids.length - 1;
+      if (!atEnd) {
+        idx = kids.findIndex((k) => k.offsetLeft - base >= row.scrollLeft - 6);
+        if (idx < 0) idx = kids.length - 1;
+      }
+      setCur(idx);
+    };
+    read();
+    row.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      row.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, [compact]);
+
   if (reduced) {
     return (
       <section id="specs" className="relative px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
@@ -905,7 +1036,7 @@ export default function WhatsInsideScroll({
                 }}
               >
                 <line />
-                <circle r="3" />
+                <circle r="8" className="ins-dot" />
                 {/* invisible click target. Inline style, because .ins-lines circle in the CSS would otherwise paint it as a big white disc */}
                 <circle
                   r="9"
@@ -957,7 +1088,17 @@ export default function WhatsInsideScroll({
               </div>
             </div>
 
-            <div className="ins-chips">
+            <div className="ins-bottom">
+            <PartPager
+              names={INSIDE_PARTS.map((p) => p.name)}
+              sel={cur}
+              onSelect={goChip}
+              onStep={(dir) => goChip(Math.min(total - 1, Math.max(0, cur + dir)))}
+              atStart={cur <= 0}
+              atEnd={cur >= total - 1}
+            />
+
+            <div ref={chipsRef} className="ins-chips">
               {INSIDE_PARTS.map((p, i) => (
                 <button
                   key={p.id}
@@ -968,6 +1109,26 @@ export default function WhatsInsideScroll({
                   {p.name}
                 </button>
               ))}
+            </div>
+
+            <div className="ins-caption" aria-live="polite">
+              {part ? (
+                <>
+                  <b>{part.name}</b>
+                  <span>{part.body}</span>
+                </>
+              ) : (
+                <div className="ins-hint">
+                  <span>Drag to turn the tile</span>
+                  <i />
+                  <span>{compact ? "Tap a part below to zoom in" : "Click a part to zoom in"}</span>
+                  <i />
+                  <a href="#contact" className="ins-cta" onClick={() => ctrlRef.current?.close()}>
+                    Request a pilot <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </div>
             </div>
 
             {picked && (
@@ -998,25 +1159,6 @@ export default function WhatsInsideScroll({
                 </div>
               </aside>
             )}
-
-            <div className="ins-caption" aria-live="polite">
-              {part ? (
-                <>
-                  <b>{part.name}</b>
-                  <span>{part.body}</span>
-                </>
-              ) : (
-                <div className="ins-hint">
-                  <span>Drag to turn the tile</span>
-                  <i />
-                  <span>{compact ? "Tap a part below to zoom in" : "Click a part to zoom in"}</span>
-                  <i />
-                  <a href="#contact" className="ins-cta" onClick={() => ctrlRef.current?.close()}>
-                    Request a pilot <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>

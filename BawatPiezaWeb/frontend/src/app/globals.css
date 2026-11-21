@@ -29,7 +29,7 @@
   --neon-cyan: #00E5FF;
   --neon-lime: #A3E635;
   --neon-yellow: #FACC15;
-  --neon-orange: #FF8C28;
+  --neon-orange: #df954b;
 }
 
 main[id],
@@ -106,9 +106,9 @@ section[id] {
     115deg,
     rgba(255, 247, 237, 0.18) 0%,
     rgba(255, 247, 237, 0.18) 32%,
-    rgba(255, 177, 92, 0.72) 43%,
+    rgba(230, 174, 116, 0.72) 43%,
     rgba(255, 255, 255, 0.9) 50%,
-    rgba(255, 140, 40, 0.7) 58%,
+    rgba(223, 149, 75, 0.7) 58%,
     rgba(255, 247, 237, 0.18) 72%,
     rgba(255, 247, 237, 0.18) 100%
   );
@@ -201,9 +201,9 @@ section[id] {
     115deg,
     #fff7ed 0%,
     #fff7ed 32%,
-    #ffb15c 43%,
+    #e6ae74 43%,
     #ffffff 50%,
-    #ff8c28 58%,
+    #df954b 58%,
     #fff7ed 72%,
     #fff7ed 100%
   );
@@ -513,7 +513,7 @@ section[id] {
 }
 
 .nav-reveal {
-  background: #26384b;
+  background: #f8eedc;
 }
 
 .t3-iris-ring {
@@ -762,7 +762,7 @@ section[id] {
 
 .how-section {
   isolation: isolate;
-  background: #26384b;
+  background: #f8eedc;
 }
 
 .how-section-video,
@@ -785,8 +785,8 @@ section[id] {
 .how-section-wash {
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(10, 22, 38, 0.58) 0%, rgba(10, 22, 38, 0.28) 46%, rgba(10, 22, 38, 0.46) 100%),
-    linear-gradient(135deg, rgba(255, 140, 40, 0.1), transparent 52%);
+    linear-gradient(90deg, rgba(248, 238, 220, 0.78) 0%, rgba(248, 238, 220, 0.5) 46%, rgba(248, 238, 220, 0.7) 100%),
+    linear-gradient(135deg, rgba(223, 149, 75, 0.1), transparent 52%);
 }
 
 .how-section-copy p {
@@ -845,11 +845,11 @@ section[id] {
   height: 100dvh;
   display: flex;
   align-items: center;
-  background: #26384b;
+  background: linear-gradient(135deg, #b92713 0%, #e5481d 52%, #ff7a21 100%);
 }
 
 .generation-highlight {
-  background: linear-gradient(100deg, #ffcf70, #ff8c28 55%, #ff5c35);
+  background: linear-gradient(100deg, #ffcf70, #df954b 55%, #e19355);
   background-clip: text;
   color: transparent;
 }
@@ -923,7 +923,7 @@ section[id] {
   width: 0.5rem;
   border-radius: 999px;
   background: var(--neon-orange);
-  box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.7);
+  box-shadow: 0 0 0 0 rgba(223, 149, 75, 0.7);
 }
 
 .generation-section.is-active .generation-live-dot {
@@ -931,8 +931,8 @@ section[id] {
 }
 
 @keyframes generation-live-pulse {
-  70% { box-shadow: 0 0 0 0.55rem rgba(255, 140, 40, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 140, 40, 0); }
+  70% { box-shadow: 0 0 0 0.55rem rgba(223, 149, 75, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(223, 149, 75, 0); }
 }
 
 .how-it-works-section {
@@ -977,7 +977,7 @@ section[id] {
   height: 0.45rem;
   border-radius: 999px;
   background: var(--neon-orange);
-  box-shadow: 0 0 0 0 rgba(255, 140, 40, 0.5);
+  box-shadow: 0 0 0 0 rgba(223, 149, 75, 0.5);
   animation: generation-live-pulse 1.8s ease-out infinite;
 }
 
@@ -1020,7 +1020,7 @@ section[id] {
 
 .how-progress-footstep.is-complete {
   color: var(--neon-orange);
-  filter: drop-shadow(0 0 0.45rem rgba(255, 140, 40, 0.65));
+  filter: drop-shadow(0 0 0.45rem rgba(223, 149, 75, 0.65));
 }
 
 .how-progress-footstep.is-active {
@@ -1144,7 +1144,7 @@ section[id] {
 
 .spotlight-grid {
   opacity: 0.78;
-  background-image: linear-gradient(to right, rgba(136, 91, 34, 0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(136, 91, 34, 0.18) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(146, 92, 34, 0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(146, 92, 34, 0.18) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
@@ -1283,10 +1283,10 @@ body {
   position: absolute;
   inset: 8%;
   overflow: hidden;
-  border: 1px solid rgba(255, 190, 83, 0.78);
+  border: 1px solid rgba(229, 173, 109, 0.78);
   border-radius: 1.75rem;
   background: linear-gradient(145deg, #57200f 0%, #2a140e 52%, #100d12 100%);
-  box-shadow: inset 0 0 0 10px rgba(255, 214, 151, 0.045);
+  box-shadow: inset 0 0 0 10px rgba(235, 191, 142, 0.045);
 }
 
 .tile-surface::before,
@@ -1298,7 +1298,7 @@ body {
   position: absolute;
   inset: 0;
   opacity: 0.34;
-  background-image: linear-gradient(rgba(255, 214, 151, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 214, 151, 0.09) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(235, 191, 142, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(235, 191, 142, 0.09) 1px, transparent 1px);
   background-size: 2.2rem 2.2rem;
   mask-image: linear-gradient(135deg, transparent 18%, black 48%, transparent 84%);
 }
@@ -1395,7 +1395,7 @@ body {
 .tile-corner-bottom { right: 10%; bottom: 10%; border-right: 1px solid; border-bottom: 1px solid; }
 .tile-orbit { position: absolute; border: 1px solid var(--butter-30); border-radius: 50%; transform: rotate(35deg); }
 .tile-orbit-one { height: 78%; width: 65%; }
-.tile-orbit-two { height: 60%; width: 90%; border-color: rgba(255, 145, 63, 0.23); transform: rotate(-35deg); }
+.tile-orbit-two { height: 60%; width: 90%; border-color: rgba(226, 158, 93, 0.23); transform: rotate(-35deg); }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -1686,12 +1686,12 @@ body {
 }
 
 .wi-hl path {
-  fill: rgba(255, 140, 40, 0.16);
+  fill: rgba(223, 149, 75, 0.16);
   stroke: var(--neon-orange);
   stroke-width: 3;
   stroke-linejoin: round;
   opacity: 0;
-  filter: drop-shadow(0 0 10px rgba(255, 140, 40, 0.75));
+  filter: drop-shadow(0 0 10px rgba(223, 149, 75, 0.75));
 }
 
 .wi-tag {
@@ -1704,8 +1704,8 @@ body {
   gap: 0.55rem;
   padding: 0.45rem 0.85rem 0.45rem 0.55rem;
   border-radius: 999px;
-  background: #152238;
-  color: #fff;
+  background: #f8eedc;
+  color: #a8571c;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -1849,7 +1849,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #ea580c;
+  color: #d37928;
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -1873,7 +1873,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.9rem;
-  color: #ea580c;
+  color: #d37928;
   font-size: 0.82rem;
   font-weight: 800;
 }
@@ -1968,16 +1968,16 @@ body {
   white-space: nowrap;
   user-select: none;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(234, 88, 12, 0.3);
+  -webkit-text-stroke: 1.5px rgba(211, 121, 40, 0.3);
   background: linear-gradient(
     115deg,
-    rgba(234, 88, 12, 0.1) 0%,
-    rgba(234, 88, 12, 0.1) 30%,
-    rgba(255, 177, 92, 0.78) 42%,
-    rgba(255, 140, 40, 0.95) 50%,
-    rgba(255, 177, 92, 0.78) 58%,
-    rgba(234, 88, 12, 0.1) 70%,
-    rgba(234, 88, 12, 0.1) 100%
+    rgba(211, 121, 40, 0.1) 0%,
+    rgba(211, 121, 40, 0.1) 30%,
+    rgba(230, 174, 116, 0.78) 42%,
+    rgba(223, 149, 75, 0.95) 50%,
+    rgba(230, 174, 116, 0.78) 58%,
+    rgba(211, 121, 40, 0.1) 70%,
+    rgba(211, 121, 40, 0.1) 100%
   );
   background-size: 220% 100%;
   background-clip: text;
@@ -2070,7 +2070,7 @@ body {
 .ins-iris {
   z-index: 8;
   overflow: hidden;
-  background: #26384b;
+  background: #f8eedc;
   color: #fff;
   user-select: none;
 }
@@ -2133,7 +2133,7 @@ body {
 
 .ins-lines circle {
   fill: #fff;
-  stroke: #ff8c28;
+  stroke: #df954b;
   stroke-width: 2;
 }
 
@@ -2142,12 +2142,12 @@ body {
 }
 
 .ins-lines .is-hot line {
-  stroke: #ff8c28;
+  stroke: #df954b;
   stroke-width: 2.4;
 }
 
 .ins-lines .is-hot circle {
-  fill: #ff8c28;
+  fill: #df954b;
   stroke: #fff;
 }
 
@@ -2200,7 +2200,7 @@ body {
 }
 
 .ins-label.is-hot strong {
-  color: #ffb15c;
+  color: #e6ae74;
 }
 
 /* ---------- top bar, caption, chips ---------- */
@@ -2272,11 +2272,11 @@ body {
 
 .ins-btn-solid {
   border-color: transparent;
-  background: linear-gradient(135deg, #ff9a3c, #ea580c);
+  background: linear-gradient(135deg, #e29e5b, #d37928);
 }
 
 .ins-btn-solid:hover {
-  background: linear-gradient(135deg, #ffab57, #f06a1d);
+  background: linear-gradient(135deg, #e6ac70, #d98539);
 }
 
 .ins-caption {
@@ -2302,7 +2302,7 @@ body {
 
 .ins-caption b {
   font-size: 0.8rem;
-  color: #ffb15c;
+  color: #e6ae74;
 }
 
 .ins-caption span {
@@ -2333,7 +2333,7 @@ body {
   gap: 0.35rem;
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ff9a3c, #ea580c);
+  background: linear-gradient(135deg, #e29e5b, #d37928);
   color: #fff;
   font-weight: 700;
 }
@@ -2506,16 +2506,16 @@ button.ins-label:focus-visible {
 }
 
 .ins-lines .is-hot line {
-  stroke: #152238;
+  stroke: #f8eedc;
 }
 
 .ins-lines .is-hot circle {
-  fill: #152238;
-  stroke: #fff;
+  fill: #f8eedc;
+  stroke: #a8571c;
 }
 
 .ins-lines circle {
-  stroke: #e5481d;
+  stroke: #d57b32;
 }
 
 .ins-top-bar,
@@ -2525,19 +2525,21 @@ button.ins-label:focus-visible {
 
 .ins-btn-solid,
 .ins-cta {
-  background: #152238;
+  background: #f8eedc;
+  color: #a8571c;
 }
 
 .ins-btn-solid:hover {
-  background: #1f3252;
+  background: #fff6e6;
 }
 
 .ins-chips button.is-hot {
-  background: #152238;
+  background: #f8eedc;
+  color: #a8571c;
 }
 
 .ins-caption {
-  background: rgba(60, 8, 0, 0.42);
+  background: rgba(74, 36, 12, 0.42);
   border-color: rgba(255, 255, 255, 0.22);
 }
 
@@ -2585,7 +2587,7 @@ button.ins-label:focus-visible {
   padding: 1.2rem 1.3rem 1.1rem;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 1.25rem;
-  background: rgba(60, 8, 0, 0.5);
+  background: rgba(74, 36, 12, 0.5);
   color: #fff;
   pointer-events: auto;
   backdrop-filter: blur(14px);
@@ -2661,12 +2663,13 @@ button.ins-label:focus-visible {
 
 .ins-detail-nav .ins-detail-back {
   flex: 1;
-  background: #152238;
+  background: #f8eedc;
+  color: #a8571c;
   border-color: transparent;
 }
 
 .ins-detail-nav .ins-detail-back:hover {
-  background: #1f3252;
+  background: #fff6e6;
 }
 
 @keyframes ins-detail-in {
@@ -2728,8 +2731,8 @@ button.ins-label:focus-visible {
   padding: 0.45rem 0.8rem;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  background: rgba(21, 34, 56, 0.92);
-  color: #fff;
+  background: rgba(248, 238, 220, 0.96);
+  color: #a8571c;
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2888,11 +2891,10 @@ button.ins-label:focus-visible {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-  isolation: isolate;
-  color: #fff;
+    
   background:
-    radial-gradient(55% 75% at 75% 55%, rgba(255, 190, 120, 0.35), transparent 70%),
-    linear-gradient(135deg, #f0621a 0%, #ea580c 55%, #c2410c 100%);
+    radial-gradient(55% 75% at 75% 55%, rgba(234, 187, 138, 0.35), transparent 70%),
+    linear-gradient(135deg, #d88336 0%, #d37928 55%, #b36523 100%);
 }
 
 .ct-mark {
@@ -3003,4 +3005,742 @@ button.ins-label:focus-visible {
   .ct-rise {
     transition: none;
   }
+}
+/* ============================================================
+   RESPONSIVE FIXES: append to the very END of globals.css
+   (these override earlier rules of equal specificity, so order matters)
+   Breakpoints used, same as the rest of the file:
+     phone        <= 640px
+     tablet       641-1023px
+     desktop      >= 1024px
+     "split"      desktop, OR wide landscape (>= 640px and aspect >= 13/10)
+   ============================================================ */
+
+/* ---------- HERO ---------- */
+
+/* 36rem was taller than a phone held sideways, so the bottom of the hero was cut off */
+.hero-pin {
+  min-height: 0;
+}
+
+/* PHONES. Top to bottom: quote, tech note, stats strip, tile, headline.
+   HeroTileScroll.tsx measures these and fits the tile into the gap, so nothing overlaps. */
+@media (max-width: 640px) {
+  .hero-quote {
+    top: 5rem;
+    right: 1.25rem;
+    left: 1.25rem;
+    width: auto;
+    text-align: center;
+  }
+  .quote-text {
+    font-size: clamp(1.45rem, 6.8vw, 2.1rem);
+    line-height: 1.04;
+  }
+
+  .hero-technology {
+    top: 9rem; /* JS moves it to sit right under the quote */
+    right: 1.25rem;
+    left: 1.25rem;
+    max-width: none;
+    justify-items: center;
+    text-align: center;
+  }
+  .hero-technology strong {
+    font-size: 0.95rem;
+  }
+  .hero-technology p {
+    font-size: 0.68rem;
+  }
+
+  /* the two stats side by side in a slim strip instead of a tall stack */
+  .hero-overview-card {
+    top: 15rem; /* JS places it under the tech note */
+    right: 1.25rem;
+    bottom: auto;
+    left: 1.25rem;
+    width: auto;
+  }
+  .hero-overview-card-heading {
+    text-align: center;
+  }
+  .hero-overview-metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin-top: 0.5rem;
+  }
+  .hero-overview-metric {
+    grid-template-columns: 1.5rem 1fr;
+    column-gap: 0.5rem;
+    text-align: left;
+  }
+  .hero-overview-metric + .hero-overview-metric {
+    padding-top: 0;
+    padding-left: 0.75rem;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.55);
+  }
+  .hero-overview-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    justify-self: start;
+  }
+  .hero-overview-value {
+    font-size: clamp(1.15rem, 5.4vw, 1.5rem);
+  }
+  .hero-overview-label {
+    font-size: 0.52rem;
+  }
+
+  .hero-copy {
+    right: 1.25rem;
+    bottom: max(3.5%, 1rem);
+    left: 1.25rem;
+  }
+  .hero-copy h1 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.45rem, 6.8vw, 2.1rem);
+  }
+  .hero-kicker {
+    font-size: 0.6rem;
+  }
+  .bottom-quote span {
+    white-space: normal; /* was nowrap: the second line overflowed 390px screens */
+  }
+}
+
+/* short phones: drop the secondary text so the tile keeps a decent size */
+@media (max-width: 640px) and (max-height: 720px) {
+  .hero-technology p {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (max-height: 620px) {
+  .hero-technology {
+    display: none;
+  }
+}
+
+/* small phones (iPhone SE, Galaxy Fold...) */
+@media (max-width: 380px) {
+  .quote-text,
+  .hero-copy h1 {
+    font-size: clamp(1.35rem, 7vw, 1.6rem);
+  }
+  .hero-overview-label {
+    font-size: 0.48rem;
+  }
+}
+
+/* tablets: the desktop type scale (3vw) is too small here, and the 640px rules are too big */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .hero-wordmarks {
+    top: 24%;
+    font-size: clamp(4rem, 15vw, 9rem);
+  }
+  .hero-quote {
+    top: 6.5rem;
+    width: min(24rem, 60vw);
+  }
+  .quote-text {
+    font-size: clamp(1.5rem, 3.8vw, 2.6rem);
+  }
+  .hero-copy {
+    bottom: 7%;
+    max-width: 28rem;
+  }
+  .hero-overview-card {
+    bottom: 7%;
+    width: min(16rem, 30vw);
+  }
+}
+
+/* short landscape screens (phones on their side): drop the secondary text so nothing collides */
+@media (max-height: 520px) and (min-aspect-ratio: 13/10) {
+  .hero-technology,
+  .hero-overview-card {
+    display: none;
+  }
+  .hero-quote {
+    top: 4.75rem;
+  }
+  .hero-copy {
+    bottom: 5%;
+  }
+  .hero-copy h1,
+  .quote-text {
+    font-size: clamp(1.4rem, 4.2vw, 2rem);
+  }
+}
+
+/* ---------- HOW IT WORKS ---------- */
+
+/* Phones and tablets: the section is exactly one screen tall (tile on top, heading, then the four
+   steps as a 2 x 2 grid). That keeps the shared tile lined up with the screen, which is what
+   makes it visible all the way into "What's inside". --hw-area is set by HowItWorks.tsx. */
+@media (max-width: 1023px) {
+  .hw-section {
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 100dvh;
+    padding-top: var(--hw-area, min(85vw, 440px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .hw-wordmark {
+    top: calc(var(--hw-area, min(85vw, 440px)) / 2);
+  }
+  .hw-head {
+    padding: 0 1.25rem;
+  }
+
+  /* 2 columns x 2 rows */
+  .hw-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+  }
+  .hw-card {
+    padding: 0.85rem 0.9rem 1rem;
+  }
+  .hw-card + .hw-card {
+    border-top: 0;
+    border-left: 0;
+  }
+  .hw-card:nth-child(even) {
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .hw-card:nth-child(n + 3) {
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .hw-card-icon {
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.5rem;
+  }
+  .hw-card-icon svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .hw-card-n {
+    font-size: 0.7rem;
+  }
+  .hw-card h3 {
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+  .hw-card p {
+    margin-top: 0.3rem;
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+}
+
+/* tablets have the room for bigger cards */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hw-card {
+    padding: 1.1rem 1.4rem 1.3rem;
+  }
+  .hw-card h3 {
+    font-size: 0.95rem;
+  }
+  .hw-card p {
+    font-size: 0.8rem;
+  }
+}
+
+/* phone type */
+@media (max-width: 640px) {
+  .hw-title {
+    font-size: clamp(1.45rem, 6.4vw, 1.9rem);
+  }
+  .hw-lead {
+    max-width: none;
+    font-size: 0.82rem;
+  }
+}
+
+/* not much height: the heading's intro line goes, so the tile keeps room */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .hw-lead {
+    display: none;
+  }
+}
+
+/* narrow desktops: keep the heading block from crowding the centred tile */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hw-head-l {
+    max-width: 26rem;
+  }
+  .hw-lead {
+    max-width: 17rem;
+  }
+}
+
+/* ---------- WHAT'S INSIDE: bottom sheet on touch screens ---------- */
+@media (max-width: 1023px) {
+  .wi-panel-wrap {
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- WHAT'S INSIDE: part pager (phones and tablets) ---------- */
+.ins-pager {
+  display: none;
+}
+
+.ins-iris.is-compact .ins-pager {
+  position: absolute;
+  right: 0;
+  bottom: 8.1rem; /* only a fallback: inside .ins-bottom it is positioned by the stack */
+  left: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.ins-iris.is-zoom .ins-pager:not(.is-bare) {
+  display: none; /* the part panel has its own prev / next and dots */
+}
+
+.ins-pager-btn,
+.ins-pager-dot {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.ins-pager-btn {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  background: rgba(21, 34, 56, 0.55);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: background 0.2s;
+}
+
+.ins-pager-btn:hover {
+  background: rgba(21, 34, 56, 0.85);
+}
+
+.ins-pager-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ins-pager-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* the part-name row behaves like a carousel: it snaps to a chip, and the arrows page it */
+.ins-iris.is-compact .ins-chips {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+}
+
+.ins-chips button {
+  scroll-snap-align: start;
+}
+
+.ins-pager-dots {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* each dot is a wide, tall tap target with a small visible dot inside */
+.ins-pager-dot {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 8px;
+  max-width: 16px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: none;
+}
+
+.ins-pager-dot::before {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(21, 34, 56, 0.25);
+  content: "";
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.ins-pager-dot.is-on::before {
+  width: 16px;
+  background: #fff;
+}
+
+.ins-pager-dot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.ins-pager-count {
+  flex: none;
+  min-width: 3.4rem;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-shadow: 0 1px 6px rgba(21, 34, 56, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+/* dots-only version inside the zoomed-part panel */
+.ins-pager.is-bare {
+  display: flex;
+  margin-top: 0.7rem;
+}
+
+.ins-pager.is-bare .ins-pager-dots {
+  pointer-events: auto;
+}
+
+/* very small phones: smaller buttons so the dots keep their room */
+@media (max-width: 380px) {
+  .ins-pager-btn {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  .ins-pager-count {
+    min-width: 2.8rem;
+    font-size: 0.64rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins-pager-dot::before {
+    transition: none;
+  }
+}
+
+/* ---------- WHAT'S INSIDE: bottom stack (pager, part names, caption) ----------
+   One flex column, so each piece sits under the one above it and they can never overlap,
+   however many lines the caption wraps to. On desktop the wrapper disappears (display: contents)
+   and the caption keeps its own position. */
+.ins-bottom {
+  display: contents;
+}
+
+.ins-iris.is-compact .ins-bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.ins-iris.is-compact .ins-bottom .ins-pager,
+.ins-iris.is-compact .ins-bottom .ins-chips {
+  position: static;
+  bottom: auto;
+  flex: none;
+}
+
+.ins-iris.is-compact .ins-bottom .ins-caption {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  width: calc(100% - 2rem);
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: 0.55rem 0.9rem;
+  transform: none;
+}
+
+.ins-iris.is-compact .ins-bottom .ins-hint {
+  gap: 0.3rem 0.6rem;
+}
+
+/* ---------- CONTACT ---------- */
+
+/* stacked layout: reserve exactly the band the tile lands in (set by ContactSection.tsx) */
+.ct-tile-area {
+  min-height: var(--ct-area, min(95vw, 460px));
+}
+
+/* wide landscape below 1024px (phones/tablets on their side) gets the same split as desktop.
+   Mirrors the (min-width:1024px) block in the original CONTACT rules. */
+@media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 13/10) {
+  .ct-grid {
+    grid-template-columns: 1fr 1fr;
+    min-height: 100dvh;
+  }
+  .ct-panel {
+    order: 1;
+    padding: 2rem 2rem;
+    border-top: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.25);
+    transform: translate3d(-90px, 0, 0);
+  }
+  .ct-tile-area {
+    order: 2;
+    min-height: 0;
+  }
+}
+
+/* short split screens: the form is the priority, so drop the intro line and the 3-step list */
+@media (max-height: 620px) and (min-width: 640px) and (min-aspect-ratio: 13/10) {
+  .ct-lede,
+  .ct-steps {
+    display: none;
+  }
+  .ct-panel {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* big textmarks never wider than the screen */
+.ct-mark span {
+  max-width: 100vw;
+}
+
+/* ---------- ALL SCREENS ---------- */
+
+/* iOS: stop text auto-inflating after rotation, and keep 16px inputs so Safari doesn't zoom on focus */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (max-width: 640px) {
+  .ct-panel input,
+  .ct-panel textarea {
+    font-size: 16px;
+  }
+}
+
+/* touch targets: at least 44px tall for the form's submit button on touch devices */
+@media (pointer: coarse) {
+  .ct-panel button[type="submit"] {
+    min-height: 44px;
+  }
+}
+
+/* ---------- GENERATION section: compact on phones / tablets so everything fits in one screen ----------
+   Sizes are tied to the screen height (dvh) so short phones shrink more. Kept at the end of the file
+   so it wins over the earlier .generation-* rules. */
+@media (max-width: 1023px) {
+  .generation-section {
+    overflow: hidden;
+    align-items: center;
+    padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .generation-section > * {
+    min-height: 0;
+    max-height: 100%;
+  }
+  .generation-section > div,
+  .generation-section [class*="grid"] {
+    gap: clamp(0.5rem, 2dvh, 1rem) !important;
+  }
+
+  /* copy block */
+  .generation-copy h1,
+  .generation-copy h2 {
+    font-size: clamp(1.35rem, 5.6vw, 1.9rem) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -0.03em;
+  }
+  .generation-copy p {
+    font-size: clamp(0.7rem, 3vw, 0.82rem) !important;
+    line-height: 1.4 !important;
+    margin-top: 0.4rem !important;
+  }
+  .generation-copy a,
+  .generation-copy button {
+    font-size: 0.72rem !important;
+    padding-top: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+  }
+
+  /* stats block */
+  .generation-stats {
+    justify-self: stretch;
+    max-width: 100%;
+  }
+  .generation-stats-heading {
+    padding-bottom: 0.45rem;
+    font-size: 0.62rem !important;
+  }
+  .generation-stats-heading * {
+    font-size: inherit;
+  }
+  .generation-metrics .metric-glass {
+    min-height: 0;
+    padding: clamp(0.5rem, 1.6dvh, 0.8rem) 0.5rem clamp(0.5rem, 1.6dvh, 0.8rem) 0;
+  }
+  .generation-metrics .metric-glass + .metric-glass {
+    padding-left: 0.5rem;
+  }
+  .generation-metrics .metric-glass p:first-of-type {
+    font-size: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+  .generation-metrics .metric-glass p:last-child {
+    margin-top: 0.3rem;
+    font-size: clamp(1.25rem, 6.2vw, 1.9rem);
+  }
+  .generation-metrics .metric-glass p:last-child span {
+    font-size: 0.6rem;
+  }
+}
+
+/* very short screens (phone held sideways, small phones) */
+@media (max-width: 1023px) and (max-height: 640px) {
+  .generation-copy p {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .generation-metrics .metric-glass p:last-child {
+    font-size: clamp(1.05rem, 5vw, 1.5rem);
+  }
+}
+
+/* ============================================================
+   CREAM SECTIONS: the old dark-blue surfaces are now cream with orange text
+   (how-section, nav reveal). The generation page is back on red-orange. Kept last so it wins over earlier rules.
+   ============================================================ */
+:root {
+  --cream: #f8eedc;
+  --orange-ink: #a8571c;      /* text orange: readable on cream */
+  --orange-ink-soft: rgba(168, 87, 28, 0.72);
+  --orange-line: rgba(168, 87, 28, 0.28);
+}
+
+.how-section,
+.nav-reveal {
+  background: var(--cream);
+  color: var(--orange-ink);
+}
+
+.how-section :where(h1, h2, h3, h4, p, span, li, small, strong, em, b, label),
+.nav-reveal :where(a, button, span, svg) {
+  color: var(--orange-ink) !important;
+}
+.how-section-copy p {
+  color: var(--orange-ink-soft) !important;
+}
+.how-section svg {
+  color: var(--orange-ink);
+  stroke: currentColor;
+}
+
+/* ---------- GENERATION page: red-orange background, white text ---------- */
+.generation-section {
+  background: linear-gradient(135deg, #b92713 0%, #e5481d 52%, #ff7a21 100%);
+  color: #fff;
+}
+.generation-section :where(h1, h2, h3, h4, strong, b, span, a, label, li) {
+  color: #fff;
+}
+.generation-section :where(p, small) {
+  color: rgba(255, 255, 255, 0.82);
+}
+.generation-highlight {
+  background: linear-gradient(100deg, #fff3d6, #ffd9a0 55%, #ffc27a);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent !important;
+}
+.generation-metrics .metric-glass {
+  border-bottom-color: rgba(255, 255, 255, 0.28);
+}
+.generation-metrics .metric-glass + .metric-glass {
+  border-left-color: rgba(255, 255, 255, 0.28);
+}
+.generation-stats-heading {
+  border-bottom-color: rgba(255, 255, 255, 0.34);
+}
+.generation-metrics .metric-glass p:first-of-type {
+  color: rgba(255, 255, 255, 0.7);
+}
+.generation-metrics .metric-glass p:last-child {
+  color: #fff;
+}
+.generation-metrics .metric-glass p:last-child span {
+  color: rgba(255, 255, 255, 0.75);
+}
+.generation-section::after {
+  background: radial-gradient(ellipse at center bottom, rgba(255, 140, 40, 0.38), rgba(255, 140, 40, 0.12) 30%, transparent 68%);
+}
+
+/* ============================================================
+   WHAT'S INSIDE: blurred glass text boxes + pinpoint on the active part
+   ============================================================ */
+
+/* caption, side panel and bottom sheet: same frosted glass as the contact panel (no dark fill) */
+.ins-caption,
+.ins-detail,
+.ins-iris.is-compact .ins-detail {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 18px 40px -22px rgba(60, 8, 0, 0.35);
+}
+
+/* the part dots are gone: nothing sits on the tile until a description is showing */
+.ins-lines circle.ins-dot {
+  fill: rgba(248, 238, 220, 0.18);
+  stroke: #f8eedc;
+  stroke-width: 2;
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.2s;
+}
+
+/* the part the description is about: a hollow ring (the part stays visible through it) + the leader line */
+.ins-lines g.is-hot circle.ins-dot {
+  opacity: 1;
+  fill: rgba(248, 238, 220, 0.18);
+  stroke: #f8eedc;
+  animation: ins-pinpoint 1.5s ease-in-out infinite;
+}
+
+@keyframes ins-pinpoint {
+  0%, 100% { transform: scale(0.85); }
+  50% { transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins-lines g.is-hot circle.ins-dot {
+    animation: none;
+  }
+}
+
+/* only the active part keeps a line + ring (the others stay hidden on every screen size) */
+.ins-lines g:not(.is-hot) line {
+  opacity: 0.55;
 }

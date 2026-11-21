@@ -131,7 +131,7 @@ function TypedText({ text, start, speed = 60, delay = 250 }: { text: string; sta
 function FaqSection() {
   const [ref, seen] = useSeen<HTMLElement>(0.15);
   return (
-    <section ref={ref} id="faq" className="relative min-h-screen overflow-hidden bg-[#ea580c]">
+    <section ref={ref} id="faq" className="relative min-h-dvh overflow-hidden bg-[#ea580c]">
       {/* Background textmark */}
       <div className="pointer-events-none absolute inset-0 z-0 flex select-none items-center justify-center overflow-hidden" aria-hidden="true">
         <span className="textmark-shine whitespace-nowrap text-[clamp(10rem,40vw,42rem)] font-black uppercase leading-none tracking-tighter">
@@ -139,7 +139,7 @@ function FaqSection() {
         </span>
       </div>
 
-      <div className="relative z-10 grid min-h-screen lg:grid-cols-2">
+      <div className="relative z-10 grid min-h-dvh lg:grid-cols-2">
         {/* title + intro copy on the left */}
         <div className="flex items-center px-6 pb-6 pt-28 sm:px-10 lg:px-16 lg:py-24">
           <div className="max-w-md">
@@ -155,7 +155,7 @@ function FaqSection() {
             </p>
             <a
               href="mailto:bawatpieza@gmail.com"
-              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-[#152238] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-10px_rgba(21,34,56,0.6)] transition duration-300 hover:-translate-y-1 hover:bg-[#1f3252]"
+              className="group mt-8 inline-flex items-center gap-2 rounded-full bg-[#f8eedc] px-6 py-3.5 text-sm font-bold text-[#a8571c] shadow-[0_14px_30px_-10px_rgba(60,8,0,0.35)] transition duration-300 hover:-translate-y-1 hover:bg-[#fff6e6]"
             >
               Still have a question?
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -329,7 +329,7 @@ export default function LandingPage() {
                 }}
               >
                 <div className="pointer-events-none absolute inset-0 bg-black/45" />
-                <div className={`relative z-10 mx-auto flex h-full w-full max-w-7xl items-end px-6 pb-24 transition-all duration-700 sm:px-10 sm:pb-28 lg:px-16 ${activeDeployment === index ? "translate-y-0 opacity-100" : "translate-y-5 opacity-60"}`}>
+                <div className={`relative z-10 mx-auto flex h-full w-full max-w-7xl items-end px-6 pb-24 pt-24 transition-all duration-700 sm:px-10 sm:pb-28 lg:px-16 ${activeDeployment === index ? "translate-y-0 opacity-100" : "translate-y-5 opacity-60"}`}>
                   <div className="max-w-2xl">
                     {index === 0 && (
                       <>
@@ -338,7 +338,7 @@ export default function LandingPage() {
                           Deployments
                         </span>
                         <h2
-                     className={`mt-4 max-w-[12ch] text-4xl font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-5xl lg:text-6xl ${GRADIENT_TEXT}`}
+                     className={`mt-4 max-w-[12ch] text-[clamp(2rem,6vw,3.75rem)] font-extrabold leading-[0.95] tracking-[-0.04em] ${GRADIENT_TEXT}`}
                         >
                           Built for the paths people already walk.
                         </h2>
@@ -351,7 +351,7 @@ export default function LandingPage() {
                     <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-[0.22em] text-[var(--neon-orange)]">
                       {tag}
                     </span>
-                    <h3 className={`mt-4 max-w-[12ch] text-2xl font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-6xl lg:text-7xl ${GRADIENT_TEXT}`}>
+                    <h3 className={`mt-4 max-w-[12ch] text-[clamp(1.75rem,6.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] ${GRADIENT_TEXT}`}>
                       {title}
                     </h3>
                     <p className="mt-3 text-sm leading-relaxed text-slate-200 sm:text-base">{body}</p>
