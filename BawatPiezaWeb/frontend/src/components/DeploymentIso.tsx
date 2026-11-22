@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { useEffect, useRef } from "react";
 
 /* =====================================================================
    ISOMETRIC SCHOOL DEPLOYMENT SCENES  (plain SVG, no images)
@@ -13,6 +13,10 @@ import { memo } from "react";
                charging post, solar bus shelter, bus
 
    Units are grid tiles. x runs right-down, y runs left-down, z is up.
+   LIVE: students walk back and forth. Each footstep presses a tile (it
+   sinks and glows); the harvested charge lights the lamps, light strips,
+   signs and energy lines, then fades once the walking stops.
+
    Realism comes from: shaded faces (gradients), cast shadows, window
    frames + glass reflections, lockers/doors, people, bus, trees.
    ===================================================================== */
@@ -59,6 +63,7 @@ type Item =
   | { k: "flag"; x: number; y: number; h: number }
   | { k: "fence"; x: number; y: number; x2: number; y2: number; h: number }
   | { k: "person"; x: number; y: number; c: string }
+  | { k: "walker"; ax: number; ay: number; bx: number; by: number; c: string; speed: number; phase: number }
   | { k: "win"; face: Face; at: number; a: number; b: number; z0: number; z1: number; c: string; cols: number; rows: number }
   | { k: "text"; face: Face; at: number; a: number; z: number; t: string; size: number; fill: string }
   | { k: "dot"; face: Face; at: number; a: number; z: number; r: number; fill: string };
@@ -70,6 +75,8 @@ const lamp = (x: number, y: number, h = 4): Item => ({ k: "lamp", x, y, h });
 const flag = (x: number, y: number, h = 5): Item => ({ k: "flag", x, y, h });
 const fence = (x: number, y: number, x2: number, y2: number, h = 1.5): Item => ({ k: "fence", x, y, x2, y2, h });
 const person = (x: number, y: number, c: string): Item => ({ k: "person", x, y, c });
+/** a student who walks back and forth between (ax, ay) and (bx, by); speed in tiles per second, phase 0..2 offsets the start */
+const walker = (ax: number, ay: number, bx: number, by: number, c: string, speed = 1, phase = 0): Item => ({ k: "walker", ax, ay, bx, by, c, speed, phase });
 /** L = the +y face (left on screen) at y=at, running x a..b.  R = the +x face (right on screen) at x=at, running y a..b. */
 const win = (face: Face, at: number, a: number, b: number, z0: number, z1: number, c = "g", cols = 1, rows = 1): Item => ({ k: "win", face, at, a, b, z0, z1, c, cols, rows });
 /** text on a face. L: starts at x=a and runs +x.  R: starts at y=a and runs toward -y. size is the letter height in grid units. */
@@ -147,9 +154,9 @@ const GATE: Scene = {
     bush(5.7, 10.9, 0.8),
     lamp(9.4, 5.4, 3.8),
     lamp(9.4, 10.6, 3.8),
-    person(7.0, 7.6, "#3b82f6"),
-    person(9.2, 8.5, "#ef4444"),
-    person(11.3, 7.6, "#10b981"),
+    walker(6.8, 7.6, 12.6, 7.6, "#3b82f6", 1.0, 0),
+    walker(12.6, 8.5, 6.8, 8.5, "#ef4444", 0.85, 0.4),
+    walker(7.5, 8.1, 12.0, 8.1, "#10b981", 1.2, 0.75),
   ],
   labels: [
     { x: 14.0, y: 8.5, z: 4.7, text: "Campus gate", dx: 30 },
@@ -206,10 +213,10 @@ const CORRIDOR: Scene = {
     box(14.2, 12.6, 0.45, 2.4, 0.7, 0.18, "b"),
     box(14.4, 12.8, 0, 0.18, 0.45, 0.45, "d"),
     box(16.1, 12.8, 0, 0.18, 0.45, 0.45, "d"),
-    person(3.8, 7.0, "#f59e0b"),
-    person(9.6, 3.4, "#6366f1"),
-    person(14.5, 7.9, "#ec4899"),
-    person(8.6, 11.0, "#14b8a6"),
+    walker(1.5, 7.0, 16.5, 7.0, "#f59e0b", 1.3, 0),
+    walker(16.0, 7.6, 2.0, 7.6, "#6366f1", 1.1, 0.3),
+    walker(9.0, 6.6, 9.0, 13.0, "#ec4899", 1.0, 0.5),
+    walker(9.8, 13.0, 9.8, 6.6, "#14b8a6", 0.9, 1.1),
   ],
   labels: [
     { x: 4.5, y: 5.1, z: 2.15, text: "Corridor lighting", dx: -44 },
@@ -276,9 +283,9 @@ const FIXTURES: Scene = {
     bush(11.8, 3.9),
     lamp(6.9, 5.3, 4.2),
     lamp(19.2, 5.4, 4.2),
-    person(3.0, 6.9, "#f97316"),
-    person(6.8, 7.3, "#3b82f6"),
-    person(10.6, 6.6, "#a855f7"),
+    walker(1.5, 7.0, 11.0, 7.0, "#f97316", 1.0, 0),
+    walker(11.0, 7.5, 2.0, 7.5, "#3b82f6", 1.1, 0.5),
+    walker(3.0, 6.6, 10.0, 6.6, "#a855f7", 0.8, 0.2),
   ],
   labels: [
     { x: 9.3, y: 5.45, z: 4.1, text: "Signage", dx: 30 },
@@ -294,21 +301,41 @@ const SCENES: Record<SceneKey, Scene> = { gate: GATE, corridor: CORRIDOR, fixtur
 type B = Extract<Item, { k: "box" }>;
 type W = Extract<Item, { k: "win" }>;
 
-function drawBox(it: B, key: string) {
-  const { x, y, z, w, d, h, c, glow } = it;
+function boxShape(it: B) {
+  const { x, y, z, w, d, h, c } = it;
   const x1 = x + w;
   const y1 = y + d;
   const z1 = z + h;
   return (
-    <g key={key} stroke="rgba(0,0,0,0.10)" strokeWidth={0.5} strokeLinejoin="round">
+    <g stroke="rgba(0,0,0,0.10)" strokeWidth={0.5} strokeLinejoin="round">
       <polygon points={pts([[x, y1, z], [x1, y1, z], [x1, y1, z1], [x, y1, z1]])} fill={`url(#iso-${c}-L)`} />
       <polygon points={pts([[x1, y, z], [x1, y1, z], [x1, y1, z1], [x1, y, z1]])} fill={`url(#iso-${c}-R)`} />
-      <polygon
-        points={pts([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]])}
-        fill={`url(#iso-${c}-T)`}
-        stroke="rgba(255,255,255,0.35)"
-        className={glow ? "iso-glow" : undefined}
-      />
+      <polygon points={pts([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]])} fill={`url(#iso-${c}-T)`} stroke="rgba(255,255,255,0.35)" />
+    </g>
+  );
+}
+
+/** light strips are tagged data-light: the animation dims / brightens them with the stored charge */
+function drawBox(it: B, key: string) {
+  return (
+    <g key={key} data-light={it.glow && it.c === "l" ? "" : undefined}>
+      {boxShape(it)}
+    </g>
+  );
+}
+
+/** a footstep tile: sinks and glows while someone stands on it (see the animation effect) */
+function drawTile(it: B, key: string) {
+  const [gx, gy] = proj(it.x + it.w / 2, it.y + it.d / 2, it.z + it.h);
+  const z1 = it.z + it.h;
+  const top = pts([[it.x, it.y, z1], [it.x + it.w, it.y, z1], [it.x + it.w, it.y + it.d, z1], [it.x, it.y + it.d, z1]]);
+  return (
+    <g key={key} data-tile="" data-cx={it.x + it.w / 2} data-cy={it.y + it.d / 2}>
+      <ellipse data-glow="" cx={gx} cy={gy + 3} rx={40} ry={21} fill="url(#iso-tileglow)" opacity={0} />
+      <g data-lift="">
+        {boxShape(it)}
+        <polygon data-hi="" points={top} fill="#fff1c4" opacity={0} />
+      </g>
     </g>
   );
 }
@@ -329,7 +356,7 @@ function drawWin(it: W, key: string) {
     lines.push(`M${q(it.a, z)} L${q(it.b, z)}`);
   }
   return (
-    <g key={key}>
+    <g key={key} data-light={it.c === "l" ? "" : undefined}>
       <polygon points={[q(it.a, it.z0), q(it.b, it.z0), q(it.b, it.z1), q(it.a, it.z1)].join(" ")} fill={fill} stroke={line} strokeWidth={glassy ? 1.1 : 0.8} />
       {lines.length > 0 && <path d={lines.join(" ")} stroke={line} strokeWidth={0.8} fill="none" />}
     </g>
@@ -399,8 +426,9 @@ function drawLamp(it: Extract<Item, { k: "lamp" }>, key: string) {
     <g key={key}>
       <ellipse cx={bx + 2} cy={by + 1} rx={7} ry={3} fill="rgba(0,0,0,0.3)" />
       <line x1={bx} y1={by} x2={tx} y2={ty} stroke="#2b303a" strokeWidth={3} strokeLinecap="round" />
-      <circle cx={tx} cy={ty} r={22} fill="url(#iso-halo)" className="iso-pulse" />
-      <circle cx={tx} cy={ty} r={4.4} fill="#fff6d6" />
+      <circle cx={tx} cy={ty} r={4.4} fill="#7c818c" />
+      <circle data-halo="" cx={tx} cy={ty} r={24} fill="url(#iso-halo)" opacity={0.12} />
+      <circle data-bulb="" cx={tx} cy={ty} r={4.4} fill="#fff6d6" opacity={0.1} />
     </g>
   );
 }
@@ -453,6 +481,44 @@ function drawPerson(it: Extract<Item, { k: "person" }>, key: string) {
   );
 }
 
+/** where a walker is at `time` seconds: [x, y, +1/-1 = facing screen right/left] */
+function walkAt(w: { ax: number; ay: number; bx: number; by: number; speed: number; phase: number }, time: number): [number, number, number] {
+  const len = Math.hypot(w.bx - w.ax, w.by - w.ay) || 1;
+  const u = (((time * w.speed) / len + w.phase) % 2 + 2) % 2;
+  const t = u < 1 ? u : 2 - u;
+  const sg = u < 1 ? 1 : -1;
+  return [w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t, (w.bx - w.ax) * sg - (w.by - w.ay) * sg >= 0 ? 1 : -1];
+}
+
+function drawWalker(it: Extract<Item, { k: "walker" }>, key: string) {
+  const [x, y, dir] = walkAt(it, 0);
+  const [px, py] = proj(x, y, 0);
+  return (
+    <g
+      key={key}
+      data-walker=""
+      data-ax={it.ax}
+      data-ay={it.ay}
+      data-bx={it.bx}
+      data-by={it.by}
+      data-speed={it.speed}
+      data-phase={it.phase}
+      transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${dir} 1)`}
+      strokeLinecap="round"
+    >
+      <ellipse cx={3} cy={1} rx={9} ry={3.6} fill="rgba(0,0,0,0.3)" />
+      <line data-leg="0" x1={-2.6} y1={-14} x2={-2.6} y2={-1} stroke="#2d3340" strokeWidth={3.4} />
+      <line data-leg="1" x1={2.6} y1={-14} x2={2.6} y2={-1} stroke="#2d3340" strokeWidth={3.4} />
+      <g data-body="">
+        <rect x={-10} y={-30} width={6} height={12} rx={2.4} fill={shade(it.c, 0.65)} />
+        <line x1={0} y1={-13} x2={0} y2={-26} stroke={it.c} strokeWidth={9} />
+        <circle cx={0} cy={-33} r={4.6} fill="#e7b48f" />
+        <path d="M-4.6 -33 A4.6 4.6 0 0 1 4.6 -33 L4.6 -34.6 L-4.6 -34.6 Z" fill="#2a2018" />
+      </g>
+    </g>
+  );
+}
+
 function drawItem(it: Item, key: string) {
   switch (it.k) {
     case "box": return drawBox(it, key);
@@ -465,6 +531,7 @@ function drawItem(it: Item, key: string) {
     case "flag": return drawFlag(it, key);
     case "fence": return drawFence(it, key);
     case "person": return drawPerson(it, key);
+    case "walker": return drawWalker(it, key);
   }
 }
 
@@ -473,6 +540,7 @@ function depth(it: Item): number {
     case "box": return it.x + it.w + it.y + it.d + it.z * 0.01 + 0.002;
     case "fence": return (it.x + it.x2 + it.y + it.y2) / 2 + 0.3;
     case "win": case "text": case "dot": return it.at + it.a + 0.5;
+    case "walker": return (it.ax + it.bx + it.ay + it.by) / 2;
     default: return it.x + it.y + 0.3;
   }
 }
@@ -558,7 +626,7 @@ const ARIA: Record<SceneKey, string> = {
   fixtures: "Isometric model of a school frontage with an LED curb strip, school zone sign, phone-charging post and a solar bus shelter",
 };
 
-function DeploymentIso({ scene, className }: { scene: SceneKey; className?: string }) {
+export default function DeploymentIso({ scene, className }: { scene: SceneKey; className?: string }) {
   const s = SCENES[scene];
   const pad = 70;
   const minX = -s.D * CX * U - pad;
@@ -566,14 +634,123 @@ function DeploymentIso({ scene, className }: { scene: SceneKey; className?: stri
   const minY = -s.H * U - pad - 30;
   const maxY = (s.W + s.D) * 0.5 * U + 0.8 * U + pad * 0.6;
 
-  const base = s.ground.map((it, i) => drawItem(it, `g${i}`));
-  const objs = arrange(s.objects).map((it, i) => drawItem(it, `o${i}`));
+  const base = s.ground.map((it, i) => (it.k === "box" && it.glow && it.c === "o" ? drawTile(it, `g${i}`) : drawItem(it, `g${i}`)));
+  const still = s.objects.filter((o) => o.k !== "walker");
+  const objs = arrange(still).map((it, i) => drawItem(it, `o${i}`));
+  const walkers = s.objects.filter((o) => o.k === "walker").map((it, i) => drawItem(it, `w${i}`));
+  const lamps = s.objects.filter((o): o is Extract<Item, { k: "lamp" }> => o.k === "lamp");
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  /* live animation: students walk, tiles press, stored charge lights everything */
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const all = <T extends Element>(sel: string) => Array.from(svg.querySelectorAll<T>(sel));
+    const walkerEls = all<SVGGElement>("[data-walker]").map((el) => ({
+      el,
+      w: { ax: +el.dataset.ax!, ay: +el.dataset.ay!, bx: +el.dataset.bx!, by: +el.dataset.by!, speed: +el.dataset.speed!, phase: +el.dataset.phase! },
+      legs: Array.from(el.querySelectorAll<SVGLineElement>("[data-leg]")),
+      body: el.querySelector<SVGGElement>("[data-body]"),
+    }));
+    const tiles = all<SVGGElement>("[data-tile]").map((el) => ({
+      cx: +el.dataset.cx!,
+      cy: +el.dataset.cy!,
+      lift: el.querySelector<SVGGElement>("[data-lift]"),
+      glow: el.querySelector<SVGElement>("[data-glow]"),
+      hi: el.querySelector<SVGElement>("[data-hi]"),
+      v: 0,
+    }));
+    const halos = all<SVGElement>("[data-halo]");
+    const bulbs = all<SVGElement>("[data-bulb]");
+    const pools = all<SVGElement>("[data-pool]");
+    const lights = all<SVGElement>("[data-light]");
+    const flows = all<SVGElement>("[data-flow]");
+
+    let charge = reduce ? 0.85 : 0.1;
+    let time = 0;
+    let last = 0;
+    let raf = 0;
+
+    const paint = (c: number) => {
+      for (const h of halos) h.setAttribute("opacity", (0.06 + 0.94 * c).toFixed(3));
+      for (const b of bulbs) b.setAttribute("opacity", (0.08 + 0.92 * c).toFixed(3));
+      for (const p of pools) p.setAttribute("opacity", (0.7 * c).toFixed(3));
+      for (const f of flows) f.setAttribute("opacity", (0.3 + 0.7 * c).toFixed(3));
+      for (const l of lights) {
+        l.style.opacity = (0.4 + 0.6 * c).toFixed(3);
+        l.style.filter = c > 0.05 ? `drop-shadow(0 0 ${(2 + 8 * c).toFixed(1)}px rgba(255,214,120,${(0.2 + 0.7 * c).toFixed(2)}))` : "none";
+      }
+    };
+
+    const frame = (ts: number) => {
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
+      last = ts;
+      time += dt;
+
+      const feet: [number, number][] = [];
+      for (const { el, w, legs, body } of walkerEls) {
+        const [x, y, dir] = walkAt(w, time);
+        const [px, py] = proj(x, y, 0);
+        el.setAttribute("transform", `translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${dir} 1)`);
+        const ph = time * w.speed * 5.4 + w.phase * 3;
+        const sw = Math.sin(ph);
+        legs[0]?.setAttribute("x2", (-2.6 + sw * 5.5).toFixed(2));
+        legs[0]?.setAttribute("y2", (-1 - Math.max(0, -sw) * 2.4).toFixed(2));
+        legs[1]?.setAttribute("x2", (2.6 - sw * 5.5).toFixed(2));
+        legs[1]?.setAttribute("y2", (-1 - Math.max(0, sw) * 2.4).toFixed(2));
+        body?.setAttribute("transform", `translate(0 ${(-Math.abs(sw) * 1.2).toFixed(2)})`);
+        feet.push([x, y]);
+      }
+
+      let strongest = 0;
+      for (const t of tiles) {
+        let target = 0;
+        for (const [x, y] of feet) {
+          const d = Math.hypot(x - t.cx, y - t.cy);
+          const k = Math.max(0, 1 - d / 1.05);
+          target = Math.max(target, k * k * (3 - 2 * k));
+        }
+        t.v += (target - t.v) * Math.min(1, dt * 11);
+        strongest = Math.max(strongest, t.v);
+        t.lift?.setAttribute("transform", `translate(0 ${(t.v * 2.4).toFixed(2)})`);
+        t.hi?.setAttribute("opacity", (t.v * 0.8).toFixed(3));
+        t.glow?.setAttribute("opacity", t.v.toFixed(3));
+      }
+
+      // every footstep charges the store; it drains slowly, so lights stay on a few seconds after the last step
+      charge = Math.min(1, Math.max(0, charge + strongest * dt * 2.6 - dt * 0.3));
+      paint(charge);
+      raf = requestAnimationFrame(frame);
+    };
+
+    paint(charge);
+    if (reduce) return;
+
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        if (!raf) {
+          last = 0;
+          raf = requestAnimationFrame(frame);
+        }
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    });
+    io.observe(svg);
+    return () => {
+      io.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [scene]);
   const shadows = s.objects.filter((o): o is B => o.k === "box" && o.z === 0 && o.h >= 0.6 && !o.glow);
   const slab = pts([[0, 0, -0.8], [s.W, 0, -0.8], [s.W, s.D, -0.8], [0, s.D, -0.8]]);
 
   return (
     <svg
-      className={`deployment-iso ${className ?? ""}`}
+      ref={svgRef}
+      className={className}
       viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${(maxX - minX).toFixed(0)} ${(maxY - minY).toFixed(0)}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
@@ -615,6 +792,16 @@ function DeploymentIso({ scene, className }: { scene: SceneKey; className?: stri
           <stop offset="0" stopColor="#fff1b8" stopOpacity="0.85" />
           <stop offset="1" stopColor="#fff1b8" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="iso-tileglow">
+          <stop offset="0" stopColor="#ffd98a" stopOpacity="0.95" />
+          <stop offset="0.55" stopColor="#ffb64d" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#ffb64d" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="iso-pool">
+          <stop offset="0" stopColor="#ffe9a8" stopOpacity="0.75" />
+          <stop offset="0.6" stopColor="#ffd470" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#ffd470" stopOpacity="0" />
+        </radialGradient>
         <filter id="iso-blur" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="14" />
         </filter>
@@ -635,10 +822,15 @@ function DeploymentIso({ scene, className }: { scene: SceneKey; className?: stri
         ))}
       </g>
 
+      {lamps.map((l, i) => {
+        const [lx, ly] = proj(l.x, l.y, 0);
+        return <ellipse key={`p${i}`} data-pool="" cx={lx} cy={ly} rx={78} ry={42} fill="url(#iso-pool)" opacity={0} style={{ mixBlendMode: "screen" }} />;
+      })}
+
       {s.flows.map((f, i) => {
         const d = f.map(([x, y, z]) => proj(x, y, z).map((n) => n.toFixed(1)).join(" ")).join(" L ");
         return (
-          <g key={`f${i}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <g key={`f${i}`} data-flow="" fill="none" strokeLinecap="round" strokeLinejoin="round">
             <path d={`M ${d}`} stroke="rgba(67,242,154,0.3)" strokeWidth={5} />
             <path d={`M ${d}`} stroke="#43f29a" strokeWidth={2} className="iso-flow" />
           </g>
@@ -647,11 +839,11 @@ function DeploymentIso({ scene, className }: { scene: SceneKey; className?: stri
 
       {objs}
 
+      {walkers}
+
       {s.labels.map((l) => (
         <Pill key={l.text} label={l} />
       ))}
     </svg>
   );
 }
-
-export default memo(DeploymentIso);
