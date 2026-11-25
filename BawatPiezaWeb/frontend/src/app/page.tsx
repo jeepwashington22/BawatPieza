@@ -18,6 +18,7 @@ import DeploymentIso, { type SceneKey } from "@/components/DeploymentIso";
 import Faqs01 from "@/components/ui/faqs-01";
 import HomeNav from "@/components/HomeNav";
 import ContactSection from "@/components/ContactSection";
+import ScrollProgress from "@/components/ScrollProgress";
 
 /* ---------- content (edit copy / image paths here) ---------- */
 const STEPS = [
@@ -300,6 +301,8 @@ export default function LandingPage() {
         fadeMs={1000}
       />
 
+      <ScrollProgress />
+
       <HeroTileScroll>
         <AccumulatedGeneration />
       </HeroTileScroll>
@@ -354,7 +357,7 @@ export default function LandingPage() {
             {DEPLOYMENTS.map(({ tag, title, body, scene }, index) => (
               <article
                 key={title}
-                className={`group relative flex h-dvh w-screen shrink-0 items-center overflow-hidden transition-[opacity] duration-700 ${activeDeployment === index ? "opacity-100" : "opacity-90"}`}
+                className={`group relative flex h-dvh w-screen shrink-0 items-center overflow-hidden`}
                 style={{ background: SCENE_BG[scene] }}
               >
                 {/* isometric 3D model of the site: right side on desktop, upper half on phones */}
@@ -364,7 +367,7 @@ export default function LandingPage() {
                   ) : null}
                 </div>
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a101a]/90 via-[#0a101a]/25 to-transparent lg:bg-gradient-to-r lg:from-[#0a101a]/85 lg:via-[#0a101a]/20 lg:to-transparent" />
-                <div className={`relative z-10 mx-auto flex h-full w-full max-w-7xl items-end px-6 pb-24 pt-24 transition-all duration-700 sm:px-10 sm:pb-28 lg:px-16 ${activeDeployment === index ? "translate-y-0 opacity-100" : "translate-y-5 opacity-60"}`}>
+                <div className={`relative z-10 mx-auto flex h-full w-full max-w-7xl items-end px-6 pb-24 pt-24 transition-[transform,opacity] duration-700 sm:px-10 sm:pb-28 lg:px-16 ${activeDeployment === index ? "translate-y-0 opacity-100" : "translate-y-5 opacity-60"}`}>
                   <div className="max-w-2xl">
                     {index === 0 && (
                       <>

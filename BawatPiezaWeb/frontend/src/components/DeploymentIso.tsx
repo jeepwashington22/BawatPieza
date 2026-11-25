@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
 /* =====================================================================
    ISOMETRIC SCHOOL DEPLOYMENT SCENES  (plain SVG, no images)
@@ -626,7 +626,7 @@ const ARIA: Record<SceneKey, string> = {
   fixtures: "Isometric model of a school frontage with an LED curb strip, school zone sign, phone-charging post and a solar bus shelter",
 };
 
-export default function DeploymentIso({ scene, className }: { scene: SceneKey; className?: string }) {
+function DeploymentIso({ scene, className }: { scene: SceneKey; className?: string }) {
   const s = SCENES[scene];
   const pad = 70;
   const minX = -s.D * CX * U - pad;
@@ -667,23 +667,37 @@ export default function DeploymentIso({ scene, className }: { scene: SceneKey; c
     const lights = all<SVGElement>("[data-light]");
     const flows = all<SVGElement>("[data-flow]");
 
+    /* phones / touch screens: lighter drawing. 30 fps is plenty for tiny walkers, and the glow
+       filters are the most expensive thing in the scene. */
+    const lite = window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches;
+    const minFrame = lite ? 1000 / 30 : 0;
+    let lastPainted = -1;
+
     let charge = reduce ? 0.85 : 0.1;
     let time = 0;
     let last = 0;
     let raf = 0;
 
     const paint = (c: number) => {
+      // nothing visibly changes below 0.5% charge, so skip the ~dozens of attribute writes
+      if (Math.abs(c - lastPainted) < 0.005) return;
+      lastPainted = c;
       for (const h of halos) h.setAttribute("opacity", (0.06 + 0.94 * c).toFixed(3));
       for (const b of bulbs) b.setAttribute("opacity", (0.08 + 0.92 * c).toFixed(3));
       for (const p of pools) p.setAttribute("opacity", (0.7 * c).toFixed(3));
       for (const f of flows) f.setAttribute("opacity", (0.3 + 0.7 * c).toFixed(3));
       for (const l of lights) {
         l.style.opacity = (0.4 + 0.6 * c).toFixed(3);
-        l.style.filter = c > 0.05 ? `drop-shadow(0 0 ${(2 + 8 * c).toFixed(1)}px rgba(255,214,120,${(0.2 + 0.7 * c).toFixed(2)}))` : "none";
+        // a live drop-shadow filter re-rasterises the lamp every frame: desktop only
+        l.style.filter = !lite && c > 0.05 ? `drop-shadow(0 0 ${(2 + 8 * c).toFixed(1)}px rgba(255,214,120,${(0.2 + 0.7 * c).toFixed(2)}))` : "none";
       }
     };
 
     const frame = (ts: number) => {
+      if (minFrame && last && ts - last < minFrame - 2) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
       last = ts;
       time += dt;
@@ -739,7 +753,15 @@ export default function DeploymentIso({ scene, className }: { scene: SceneKey; c
       }
     });
     io.observe(svg);
+    const onVis = () => {
+      if (document.hidden && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
+      document.removeEventListener("visibilitychange", onVis);
       io.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
@@ -810,13 +832,13 @@ export default function DeploymentIso({ scene, className }: { scene: SceneKey; c
         </filter>
       </defs>
 
-      <g transform="translate(14 26)" opacity="0.55" filter="url(#iso-blur)">
+      <g className="iso-fx iso-slab" transform="translate(14 26)" opacity="0.55" filter="url(#iso-blur)">
         <polygon points={slab} fill="#000" />
       </g>
 
       {base}
 
-      <g filter="url(#iso-soft)" fill="rgba(10,14,22,0.3)">
+      <g className="iso-fx" filter="url(#iso-soft)" fill="rgba(10,14,22,0.3)">
         {shadows.map((b, i) => (
           <polygon key={i} points={shadowOf(b)} />
         ))}
@@ -824,7 +846,7 @@ export default function DeploymentIso({ scene, className }: { scene: SceneKey; c
 
       {lamps.map((l, i) => {
         const [lx, ly] = proj(l.x, l.y, 0);
-        return <ellipse key={`p${i}`} data-pool="" cx={lx} cy={ly} rx={78} ry={42} fill="url(#iso-pool)" opacity={0} style={{ mixBlendMode: "screen" }} />;
+        return <ellipse key={`p${i}`} className="iso-pool" data-pool="" cx={lx} cy={ly} rx={78} ry={42} fill="url(#iso-pool)" opacity={0} style={{ mixBlendMode: "screen" }} />;
       })}
 
       {s.flows.map((f, i) => {
@@ -847,3 +869,7 @@ export default function DeploymentIso({ scene, className }: { scene: SceneKey; c
     </svg>
   );
 }
+
+/* Memoised: the page re-renders when the active slide changes, and rebuilding this whole SVG tree
+   for an unchanged scene is wasted work on a phone. */
+export default memo(DeploymentIso);

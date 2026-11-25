@@ -3775,3 +3775,145 @@ html {
   }
 
 }
+
+/* ============================================================
+   PHONE PERFORMANCE: keep everything on the GPU compositor
+   ============================================================ */
+
+.t3-cam,
+.t3-scene {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  /* background-position on clipped text repaints the whole word every frame (CPU).
+     Freeze it into a static gradient on phones. */
+  .textmark-shine,
+  .ins-mark-text {
+    animation: none;
+    background-position: 50% 0;
+  }
+
+  /* backdrop-filter re-blurs everything behind the card on every frame of the 3D tile: the most
+     expensive effect on a phone. A more opaque fill looks nearly identical and is free. */
+  .hw-steps {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(247, 128, 56, 0.9), rgba(216, 66, 28, 0.94));
+  }
+
+  .hw-wordmark {
+    will-change: opacity;
+  }
+
+  /* big blurred glow behind the hero card */
+  .hero-overview-card::after {
+    filter: none;
+    opacity: 0.55;
+  }
+
+  /* filters on leader lines re-rasterise while the tile moves */
+  .t3-leaders {
+    filter: none;
+  }
+}
+
+/* ---------- Scroll progress indicator (bottom of screen) ---------- */
+.scroll-progress {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  height: 4px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: content-box;
+  background: rgba(21, 34, 56, 0.18);
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+.scroll-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, #ff8c28, #ffc46e 55%, #ffffff);
+  box-shadow: 0 0 10px rgba(255, 140, 40, 0.7);
+  border-radius: 0 2px 2px 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.scroll-progress-pct {
+  position: fixed;
+  right: 0.75rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.6rem);
+  z-index: 60;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(21, 34, 56, 0.72);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.scroll-progress-pct.is-hidden {
+  opacity: 0;
+}
+
+
+/* ============================================================
+   PHONE PERFORMANCE, part 2: "What's inside" and "Deployments"
+   ============================================================ */
+@media (max-width: 1023px), (pointer: coarse) {
+  /* live blur of the 3D tile behind panels = a full re-blur on every scroll frame */
+  .wi-card,
+  .ins-btn,
+  .ins-caption,
+  .ins-detail {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .wi-card {
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+  }
+  .ins-caption {
+    background: rgba(10, 16, 26, 0.82);
+  }
+  .ins-detail {
+    background: rgba(74, 36, 12, 0.88);
+  }
+  .ins-btn {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  /* animated glow filters re-rasterise their path whenever it fades */
+  .wi-hl path {
+    filter: none;
+    stroke-width: 4;
+  }
+
+  /* box-shadow pulse inside the thunderbolt mask repaints the masked layer */
+  .t3-iris .generation-live-dot {
+    animation: none;
+  }
+
+  /* isometric scenes: SVG blur filters and blend modes are re-run on every animation frame */
+  .iso-fx {
+    filter: none;
+  }
+  .iso-slab {
+    opacity: 0.28;
+  }
+  .iso-pool {
+    mix-blend-mode: normal !important;
+  }
+  .iso-pulse {
+    animation: none;
+  }
+}

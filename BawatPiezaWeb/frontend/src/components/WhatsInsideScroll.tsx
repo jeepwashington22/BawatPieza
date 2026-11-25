@@ -84,15 +84,31 @@ function thunderCoverSize(cx: number, cy: number, vw: number, vh: number) {
   return Math.max(dx / THUNDER_HX, dy / THUNDER_HY) * 1.04;
 }
 
+/* Last values written to each mask element. Re-setting mask-image to the same data-URI on every
+   frame (and all the -webkit- twins) makes the browser re-check and re-raster the mask: on a phone
+   that is the biggest cost of this section. Only write what actually changed. */
+const maskCache = new WeakMap<HTMLElement, Record<string, string>>();
+
 function paintThunder(el: HTMLElement, size: number, cx: number, cy: number, off = false) {
+  let cache = maskCache.get(el);
+  if (!cache) {
+    cache = {};
+    maskCache.set(el, cache);
+  }
+  const c = cache;
+  const put = (k: string, v: string) => {
+    if (c[k] === v) return;
+    c[k] = v;
+    el.style.setProperty(k, v);
+  };
   if (size <= 0) {
-    el.style.visibility = "hidden";
+    put("visibility", "hidden");
     return;
   }
-  el.style.visibility = "visible";
+  put("visibility", "visible");
   const set = (k: string, v: string) => {
-    el.style.setProperty(k, v);
-    el.style.setProperty(`-webkit-${k}`, v);
+    put(k, v);
+    put(`-webkit-${k}`, v);
   };
   if (off) {
     set("mask-image", "none");
@@ -100,8 +116,9 @@ function paintThunder(el: HTMLElement, size: number, cx: number, cy: number, off
   }
   set("mask-image", `url("${THUNDER_SVG}")`);
   set("mask-repeat", "no-repeat");
-  set("mask-size", `${size.toFixed(1)}px ${size.toFixed(1)}px`);
-  set("mask-position", `${(cx - THUNDER_CX * size).toFixed(1)}px ${(cy - THUNDER_CY * size).toFixed(1)}px`);
+  // whole pixels are enough and keep the value from changing on sub-pixel noise
+  set("mask-size", `${Math.round(size)}px ${Math.round(size)}px`);
+  set("mask-position", `${Math.round(cx - THUNDER_CX * size)}px ${Math.round(cy - THUNDER_CY * size)}px`);
 }
 
 /* ---------- helpers ---------- */
@@ -661,21 +678,25 @@ export default function WhatsInsideScroll({
       // click-to-open hotspot, sitting on the tile's top face
       hotY = vh / 2 + baseY - 94 * baseScale * k;
       const hv = smooth(range(p, [0.46, 0.6])) * (1 - clamp01(openT * 5));
-      hotspot.style.left = `${(vw / 2).toFixed(1)}px`;
-      hotspot.style.top = `${hotY.toFixed(1)}px`;
-      hotspot.style.width = `${(HIT_W * baseScale * k).toFixed(0)}px`;
-      hotspot.style.height = `${(HIT_H * baseScale * k).toFixed(0)}px`;
+      if (hv >= 0.01 || hotspot.style.visibility !== "hidden") {
+        // width / height / left / top trigger layout, so skip them while the hotspot is invisible
+        hotspot.style.left = `${Math.round(vw / 2)}px`;
+        hotspot.style.top = `${Math.round(hotY)}px`;
+        hotspot.style.width = `${(HIT_W * baseScale * k).toFixed(0)}px`;
+        hotspot.style.height = `${(HIT_H * baseScale * k).toFixed(0)}px`;
+      }
       hotspot.style.opacity = hv.toFixed(3);
       hotspot.style.visibility = hv < 0.01 ? "hidden" : "visible";
       hotspot.style.pointerEvents = hv > 0.6 && openGoal === 0 ? "auto" : "none";
     };
 
     /* ---------- scroll smoothing ---------- */
+    let cachedDistance = 0; // runway.offsetHeight - pin.offsetHeight, refreshed on resize only
     const readTarget = () => {
       const r = runway.getBoundingClientRect();
-      const distance = Math.max(1, runway.offsetHeight - pin.offsetHeight);
+      if (!cachedDistance) cachedDistance = Math.max(1, runway.offsetHeight - pin.offsetHeight);
       cachedRunwayTop = r.top;
-      return clamp01(-r.top / distance);
+      return clamp01(-r.top / cachedDistance);
     };
 
     let cachedRunwayTop = runway.getBoundingClientRect().top;
@@ -851,6 +872,7 @@ export default function WhatsInsideScroll({
     window.addEventListener("keydown", onKey);
 
     const onResize = () => {
+      cachedDistance = 0;
       measure();
       paintOpen();
       kick();

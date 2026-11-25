@@ -43,11 +43,13 @@ export function howTileLayout(how: HTMLElement) {
     // phones and tablets: heading + swipeable cards take what they need, the tile gets what is left above
     const room = window.innerHeight - (head?.offsetHeight ?? 120) - (steps?.offsetHeight ?? 200) - 40;
     const area = Math.max(170, Math.min(hw * 0.85, 440, room));
+    // Keep scrollbar visibility changes from resizing the tile.
+    const scaleWidth = Math.max(hw, window.innerWidth);
     return {
       hw,
       hh,
       area,
-      scale: Math.min((hw * 0.74) / CLOSED_W, (area * 0.6) / CLOSED_H),
+      scale: Math.min((scaleWidth * 0.74) / CLOSED_W, (area * 0.6) / CLOSED_H),
       center: area / 2,
     };
   }
@@ -94,6 +96,17 @@ export default function HowItWorks({
     const zCopper = Z.copper[0];
     const zMech = Z.mech[0];
     const zFrame = Z.frame[0];
+
+    /* Keep the tile on its own GPU layer only while it is on screen. A permanent will-change on a
+       preserve-3d tree with dozens of faces eats phone GPU memory and causes the stutter. */
+    const gpuOn = () => {
+      cam.style.willChange = "transform, opacity";
+      scene.style.willChange = "transform";
+    };
+    const gpuOff = () => {
+      cam.style.willChange = "auto";
+      scene.style.willChange = "auto";
+    };
 
     const place = (el: HTMLElement | null, z: number) => {
       if (el) el.style.transform = `translate3d(0,0,${z}px)`;
@@ -171,6 +184,7 @@ export default function HowItWorks({
     let rafId = 0;
     let resetTimer = 0;
     let textTimer = 0;
+    let settleTimers: number[] = [];
     let state: "idle" | "in" = "idle";
     let inView = false;
 
@@ -179,6 +193,8 @@ export default function HowItWorks({
       rafId = 0;
       window.clearTimeout(resetTimer);
       window.clearTimeout(textTimer);
+      settleTimers.forEach((t) => window.clearTimeout(t));
+      settleTimers = [];
     };
 
     const hideNow = () => {
@@ -186,6 +202,7 @@ export default function HowItWorks({
       cam.style.transition = "none";
       section.classList.remove("is-in", "is-play");
       pose(1, 0);
+      gpuOff();
       state = "idle";
     };
 
@@ -193,6 +210,7 @@ export default function HowItWorks({
     // The falling moment now belongs to the WhatsInsideScroll section.
     const play = () => {
       hideNow();
+      gpuOn();
       applyClosed(); // always show the closed tile, whatever the exploded view left behind
       measure(); // fresh size, so the tile never appears at a stale scale
 
@@ -209,16 +227,18 @@ export default function HowItWorks({
       cam.style.transition = `opacity ${TILE_FADE_MS}ms ease`;
       state = "in";
 
-      // keep the tile pinned to its final size and pose while the section settles
-      // (fonts, late layout, the other sections writing to the shared tile)
-      const t0 = performance.now();
-      const hold = (now: number) => {
-        if (state !== "in") return;
-        measure();
-        pose(0, 1);
-        rafId = now - t0 < TEXT_AT + 500 ? requestAnimationFrame(hold) : 0;
-      };
-      rafId = requestAnimationFrame(hold);
+      // keep the tile pinned to its final size while the section settles (fonts, late layout).
+      // A handful of timed re-measures instead of measuring every frame: measure() reads layout,
+      // and forcing a reflow 60 times a second is what made phones stutter.
+      for (const ms of [60, 200, 450, 800, 1150]) {
+        settleTimers.push(
+          window.setTimeout(() => {
+            if (state !== "in") return;
+            measure();
+            pose(0, 1);
+          }, ms),
+        );
+      }
 
       // 2) only then the heading and the cards animate in
       textTimer = window.setTimeout(() => section.classList.add("is-in"), TEXT_AT);
@@ -264,10 +284,15 @@ export default function HowItWorks({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
+    let resizeRaf = 0;
     const onResize = () => {
-      measure();
-      if (state === "in") pose(0, 1);
-      else if (state === "idle") pose(1, 0);
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        measure();
+        if (state === "in") pose(0, 1);
+        else if (state === "idle") pose(1, 0);
+      });
     };
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(onResize);
@@ -277,6 +302,8 @@ export default function HowItWorks({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.clearTimeout(resetTimer);
+      window.clearTimeout(textTimer);
+      settleTimers.forEach((t) => window.clearTimeout(t));
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
       ro.disconnect();
