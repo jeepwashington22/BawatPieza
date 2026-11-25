@@ -344,7 +344,7 @@ export default function ContactSection() {
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="submit"
-                  className="group inline-flex items-center gap-2 rounded-full bg-[#152238] px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-10px_rgba(21,34,56,0.6)] transition duration-300 hover:-translate-y-1 hover:bg-[#1f3252] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#f8eedc] px-6 py-3.5 text-sm font-bold text-[#a8571c] shadow-[0_14px_30px_-10px_rgba(60,8,0,0.35)] transition duration-300 hover:-translate-y-1 hover:bg-[#fff6e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   Send message
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
@@ -367,7 +367,7 @@ export default function ContactSection() {
             >
               {NEXT_STEPS.map(([n, title, body]) => (
                 <li key={n}>
-                  <span className="font-mono text-xs font-bold text-[#152238]">{n}</span>
+                  <span className="font-mono text-xs font-bold text-[#f8eedc]">{n}</span>
                   <h3 className="mt-1 text-sm font-bold text-white">{title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-white/85">{body}</p>
                 </li>
