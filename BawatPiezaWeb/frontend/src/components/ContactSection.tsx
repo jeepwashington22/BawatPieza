@@ -353,7 +353,7 @@ export default function ContactSection() {
                   href="mailto:hello@bawatpieza.com"
                   className="text-xs font-medium text-white/85 transition hover:text-white hover:underline"
                 >
-                  or write to hello@bawatpieza.com
+                  or write to bawatpieza@gmail.com
                 </a>
               </div>
               <p className="min-h-[1rem] text-xs text-white/85" role="status" aria-live="polite">
