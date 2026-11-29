@@ -273,7 +273,6 @@ section[id] {
   width: 0;
   height: 0;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .t3-cube {
@@ -296,7 +295,6 @@ section[id] {
 .t3-gear {
   width: 90px;
   height: 90px;
-  will-change: transform;
 }
 
 .t3-gear-under {
@@ -3817,6 +3815,19 @@ html {
   .t3-leaders {
     filter: none;
   }
+}
+
+/* ---------- GPU / paint helpers (applied sparingly; will-change on too many
+   nodes exhausts phone GPU memory, so we only promote the actual scroll roots) ---------- */
+.gpu {
+  /* Promote a scrolling / pinned container to its own compositor layer without
+     the ongoing memory cost of will-change. Transforms run on the GPU thread. */
+  transform: translateZ(0);
+}
+.cv-auto {
+  /* Skip paint/layout of sections far off-screen until they are scrolled near.
+     Visual output is identical; only the paint cost is deferred. */
+  content-visibility: auto;
 }
 
 /* ---------- Scroll progress indicator (bottom of screen) ---------- */

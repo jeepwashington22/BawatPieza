@@ -67,24 +67,46 @@ function footCoverSize(cx: number, cy: number, vw: number, vh: number) {
 }
 
 /** Show `el` through the footprint mask, size B px, sole centred on (cx, cy). */
+/* Phone perf: mask-image/size/position are rewritten every scroll frame. Caching the last
+   written values per element stops the browser re-rasterising the mask 60 times a second,
+   which is the biggest source of stutter on phones. */
+const footMaskCache = new WeakMap<HTMLElement, Record<string, string>>();
+
 function paintFoot(el: HTMLElement, B: number, cx: number, cy: number, off = false) {
-  if (B <= 0) {
-    el.style.visibility = "hidden";
-    return;
+  let cache = footMaskCache.get(el);
+  if (!cache) {
+    cache = {};
+    footMaskCache.set(el, cache);
   }
-  el.style.visibility = "visible";
-  const set = (k: string, v: string) => {
+  const put = (k: string, v: string) => {
+    if (cache[k] === v) return;
+    cache[k] = v;
     el.style.setProperty(k, v);
     el.style.setProperty(`-webkit-${k}`, v);
   };
-  if (off) {
-    set("mask-image", "none"); // fully covered: no mask needed
+  if (B <= 0) {
+    if (cache.visibility !== "hidden") {
+      cache.visibility = "hidden";
+      el.style.visibility = "hidden";
+    }
     return;
   }
-  set("mask-image", `url("${FOOT_SVG}")`);
-  set("mask-repeat", "no-repeat");
-  set("mask-size", `${B.toFixed(1)}px ${B.toFixed(1)}px`);
-  set("mask-position", `${(cx - FOOT_CX * B).toFixed(1)}px ${(cy - FOOT_CY * B).toFixed(1)}px`);
+  if (cache.visibility !== "visible") {
+    cache.visibility = "visible";
+    el.style.visibility = "visible";
+  }
+  if (off) {
+    put("mask-image", "none"); // fully covered: no mask needed
+    return;
+  }
+  put("mask-image", `url("${FOOT_SVG}")`);
+  put("mask-repeat", "no-repeat");
+  // whole pixels are enough and keep the value from changing on sub-pixel noise
+  put("mask-size", `${Math.round(B)}px ${Math.round(B)}px`);
+  put(
+    "mask-position",
+    `${Math.round(cx - FOOT_CX * B)}px ${Math.round(cy - FOOT_CY * B)}px`,
+  );
 }
 
 /* How "weighty" the scroll feels. Higher = snappier, lower = floatier. */
@@ -664,14 +686,28 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     };
 
     let cachedRunwayBottom = runway.getBoundingClientRect().bottom;
+    /* Phone perf: skip style invalidation when the value did not change. Writing
+       the same transform/opacity every frame forces a style recalc on phones. */
+    const styleCache = new WeakMap<HTMLElement, Record<string, string>>();
+    const setStyle = (el: HTMLElement | null, k: string, v: string) => {
+      if (!el) return;
+      let c = styleCache.get(el);
+      if (!c) {
+        c = {};
+        styleCache.set(el, c);
+      }
+      if (c[k] === v) return;
+      c[k] = v;
+      el.style.setProperty(k, v);
+    };
     const apply = (p: number) => {
       /* camera: gentle zoom + re-centre, then slow yaw while opening */
       const z = easeInOut(range(p, T.zoom));
       const o = range(p, T.open);
       const s = lerp(restScale, openScale, z);
       const y = lerp(restY, openY, z);
-      cam.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale3d(${s.toFixed(4)}, ${s.toFixed(4)}, ${s.toFixed(4)})`;
-      scene.style.transform = `rotateX(${TILT}deg) rotateZ(${lerp(YAW[0], YAW[1], smooth(o)).toFixed(3)}deg)`;
+      setStyle(cam, "transform", `translate3d(0, ${y.toFixed(2)}px, 0) scale3d(${s.toFixed(4)}, ${s.toFixed(4)}, ${s.toFixed(4)})`);
+      setStyle(scene, "transform", `rotateX(${TILT}deg) rotateZ(${lerp(YAW[0], YAW[1], smooth(o)).toFixed(3)}deg)`);
 
       const yawDeg = lerp(YAW[0], YAW[1], smooth(o));
 
@@ -698,55 +734,55 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
       const zMech = zOf(Z.mech, tMech);
       const zFrame = zOf(Z.frame, tFrame);
 
-      if (plate) plate.style.transform = `translate3d(0,0,${zPlate.toFixed(2)}px)`;
-      if (copper) copper.style.transform = `translate3d(0,0,${zCopper.toFixed(2)}px)`;
-      if (mech) mech.style.transform = `translate3d(0,0,${zMech.toFixed(2)}px)`;
-      if (frame) frame.style.transform = `translate3d(0,0,${zFrame.toFixed(2)}px)`;
+      if (plate) setStyle(plate, "transform", `translate3d(0,0,${zPlate.toFixed(2)}px)`);
+      if (copper) setStyle(copper, "transform", `translate3d(0,0,${zCopper.toFixed(2)}px)`);
+      if (mech) setStyle(mech, "transform", `translate3d(0,0,${zMech.toFixed(2)}px)`);
+      if (frame) setStyle(frame, "transform", `translate3d(0,0,${zFrame.toFixed(2)}px)`);
       const spin = (o * 200).toFixed(2);
-      if (gear) gear.style.transform = `translate3d(-45px,-45px,15px) rotateZ(${spin}deg)`;
-      if (gear2) gear2.style.transform = `translate3d(-44px,-44px,13px) rotateZ(${spin}deg)`;
+      if (gear) setStyle(gear, "transform", `translate3d(-45px,-45px,15px) rotateZ(${spin}deg)`);
+      if (gear2) setStyle(gear2, "transform", `translate3d(-44px,-44px,13px) rotateZ(${spin}deg)`);
 
       // spindle bridges gear → copper discs
       if (spindle) {
         const base = zMech + 16;
         const k = Math.max(0.05, (zCopper - base) / 60);
-        spindle.style.transform = `translate3d(0,0,${base.toFixed(2)}px) scale3d(1,1,${k.toFixed(4)})`;
+        setStyle(spindle, "transform", `translate3d(0,0,${base.toFixed(2)}px) scale3d(1,1,${k.toFixed(4)})`);
       }
       // guide rods stretch from the tray floor up to the plate
       const kRod = Math.max(0.05, (zPlate - 8) / 100);
       const rodT = `translate3d(0,0,8px) scale3d(1,1,${kRod.toFixed(4)})`;
-      for (const el of rods) el.style.transform = rodT;
+      for (const el of rods) setStyle(el, "transform", rodT);
 
-      if (glow) glow.style.opacity = smooth(range(o, [0.05, 0.5])).toFixed(3);
-      if (shade) shade.style.opacity = (0.62 * smooth(range(o, [0, 0.35]))).toFixed(3);
+      if (glow) setStyle(glow, "opacity", smooth(range(o, [0.05, 0.5])).toFixed(3));
+      if (shade) setStyle(shade, "opacity", (0.62 * smooth(range(o, [0, 0.35]))).toFixed(3));
 
       /* overview copy fades up and away */
       const c = range(p, T.copyOut);
       const fadeT = `translate3d(0, ${(-c * 40).toFixed(2)}px, 0)`;
       for (const el of fades) {
         if (!el) continue;
-        el.style.opacity = String(1 - c);
-        el.style.transform = fadeT;
+        setStyle(el, "opacity", String(1 - c));
+        setStyle(el, "transform", fadeT);
       }
       const w = range(p, T.wordmarkOut);
       if (wordmarkRef.current) {
-        wordmarkRef.current.style.opacity = String(1 - w);
-        wordmarkRef.current.style.transform = `translate3d(-50%, ${(-w * 60).toFixed(2)}px, 0) scale(${(1 + w * 0.12).toFixed(4)})`;
+        setStyle(wordmarkRef.current, "opacity", String(1 - w));
+        setStyle(wordmarkRef.current, "transform", `translate3d(-50%, ${(-w * 60).toFixed(2)}px, 0) scale(${(1 + w * 0.12).toFixed(4)})`);
       }
 
       /* PIEZO / DYNAMO background wordmarks: same look as the BAWATPIEZA mark,
          they rise in from opposite sides behind the opening tile */
       const bgIn = smooth(range(p, T.bgWordsIn));
       const bgOut = 1 - smooth(range(p, T.bgWordsOut));
-      if (bgWordsRef.current) bgWordsRef.current.style.opacity = (bgIn * bgOut).toFixed(3);
-      if (bgPiezoRef.current) bgPiezoRef.current.style.transform = `translate3d(${((1 - bgIn) * -80).toFixed(1)}px, ${((1 - bgIn) * 40 - o * 30).toFixed(1)}px, 0)`;
-      if (bgDynamoRef.current) bgDynamoRef.current.style.transform = `translate3d(${((1 - bgIn) * 80).toFixed(1)}px, ${((1 - bgIn) * -40 + o * 30).toFixed(1)}px, 0)`;
+      if (bgWordsRef.current) setStyle(bgWordsRef.current, "opacity", (bgIn * bgOut).toFixed(3));
+      if (bgPiezoRef.current) setStyle(bgPiezoRef.current, "transform", `translate3d(${((1 - bgIn) * -80).toFixed(1)}px, ${((1 - bgIn) * 40 - o * 30).toFixed(1)}px, 0)`);
+      if (bgDynamoRef.current) setStyle(bgDynamoRef.current, "transform", `translate3d(${((1 - bgIn) * 80).toFixed(1)}px, ${((1 - bgIn) * -40 + o * 30).toFixed(1)}px, 0)`);
 
       /* PIEZO / DYNAMO callouts follow the real parts as they rise */
       const lIn = smooth(range(p, T.labelIn));
       const lOut = 1 - smooth(range(p, T.labelOut));
       const lVis = lIn * lOut;
-      if (labels) labels.style.opacity = lVis.toFixed(3);
+      if (labels) setStyle(labels, "opacity", lVis.toFixed(3));
       if (lVis > 0.001 && piezo && dynamo && piezoLine && dynamoLine) {
         const reach = vw < 640 ? vw : Math.min(Math.max(vw * 0.17, 84), 230);
         const place = (
@@ -765,7 +801,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
           line.setAttribute("y2", anchor[1].toFixed(1));
           dot.setAttribute("cx", anchor[0].toFixed(1));
           dot.setAttribute("cy", anchor[1].toFixed(1));
-          labelEl.style.transform = `translate3d(${ex.toFixed(1)}px, ${anchor[1].toFixed(1)}px, 0)`;
+          setStyle(labelEl, "transform", `translate3d(${ex.toFixed(1)}px, ${anchor[1].toFixed(1)}px, 0)`);
         };
         place(piezoLine, piezo, project(80, 25, zCopper + 2), 1);
         place(dynamoLine, dynamo, project(-112, -14, zMech + 26), -1);
@@ -783,12 +819,12 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
         paintFoot(iris, B, cx, cy, full);
         paintFoot(irisRing, full ? 0 : B * 1.07 + 10, cx, cy);
         // once the footprint covers the screen, the section inside it becomes clickable
-        iris.style.pointerEvents = full ? "auto" : "none";
+        setStyle(iris, "pointerEvents", full ? "auto" : "none");
         if (navReveal) {
           paintFoot(navReveal, B, cx, cy, full);
           // the bar goes back to the brand gradient once the section has scrolled past it
           const bottom = cachedRunwayBottom;
-          navReveal.style.opacity = clamp01((bottom - 30) / 34).toFixed(3);
+          setStyle(navReveal, "opacity", clamp01((bottom - 30) / 34).toFixed(3));
         }
       }
     };
@@ -878,7 +914,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     <section id="about" ref={runwayRef} className="hero-runway">
       <div
         ref={pinRef}
-        className="hero-section hero-pin relative flex items-center overflow-hidden px-4 pb-14 pt-20 sm:px-6 lg:px-8 lg:pt-16"
+        className="gpu hero-section hero-pin relative flex items-center overflow-hidden px-4 pb-14 pt-20 sm:px-6 lg:px-8 lg:pt-16"
       >
         <div ref={wordmarkRef} className="hero-wordmarks" aria-hidden="true">
           <span className="textmark-shine">BAWATPIEZA</span>

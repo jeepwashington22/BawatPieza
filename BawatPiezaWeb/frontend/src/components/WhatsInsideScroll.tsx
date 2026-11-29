@@ -323,6 +323,19 @@ export default function WhatsInsideScroll({
     const springMain = q("spring-main");
     const driveTop = q("drive-top");
     const springsC = Array.from(iScene.querySelectorAll<HTMLElement>('[data-role="spring-c"]'));
+    /* Phone perf: skip style invalidation when the value did not change. */
+    const styleCache = new WeakMap<HTMLElement, Record<string, string>>();
+    const setStyle = (el: HTMLElement | null, k: string, v: string) => {
+      if (!el) return;
+      let c = styleCache.get(el);
+      if (!c) {
+        c = {};
+        styleCache.set(el, c);
+      }
+      if (c[k] === v) return;
+      c[k] = v;
+      el.style.setProperty(k, v);
+    };
 
     let vw = 1;
     let vh = 1;
@@ -483,17 +496,18 @@ export default function WhatsInsideScroll({
       for (const k of LAYER_KEYS) {
         const el = layerEls[k];
         if (!el) continue;
-        el.style.visibility = iso && !keep(k) ? "hidden" : "";
-        el.style.transform =
+        setStyle(el, "visibility", iso && !keep(k) ? "hidden" : "");
+        setStyle(
+          el,
+          "transform",
           k === "mech"
             ? `translate3d(0,0,${z[k].toFixed(2)}px) scale3d(1,1,${cz.toFixed(4)})`
-            : `translate3d(0,0,${z[k].toFixed(2)}px)`;
+            : `translate3d(0,0,${z[k].toFixed(2)}px)`,
+        );
       }
 
       // the press: springs squash, the drive top rides down, the thread turns
-      if (springMain) {
-        springMain.style.transform = `translate3d(0,0,28px) scale3d(1,1,${(1 - SPRING_MAIN_SQUASH * d).toFixed(4)})`;
-      }
+      setStyle(springMain, "transform", `translate3d(0,0,28px) scale3d(1,1,${(1 - SPRING_MAIN_SQUASH * d).toFixed(4)})`);
       for (const el of springsC) {
         el.style.transform = `translate3d(0,0,28px) scale3d(1,1,${(1 - SPRING_CORNER_SQUASH * d).toFixed(4)})`;
       }
@@ -503,22 +517,20 @@ export default function WhatsInsideScroll({
       const sTop = z.piezoA + SPINDLE_TO;
       if (spindle) {
         const k = Math.max(0.05, (sTop - sBase) / 60);
-        spindle.style.visibility = iso && !driveOn ? "hidden" : "";
-        spindle.style.transform = `translate3d(0,0,${(sBase - dz).toFixed(2)}px) scale3d(1,1,${k.toFixed(4)})`;
+        setStyle(spindle, "visibility", iso && !driveOn ? "hidden" : "");
+        setStyle(spindle, "transform", `translate3d(0,0,${(sBase - dz).toFixed(2)}px) scale3d(1,1,${k.toFixed(4)})`);
         // scrolling the stripes along the shaft reads as the thread turning
         const off = driveOn && zoomOn ? (clock * 38) % 5 : 0;
         spindle.querySelectorAll<HTMLElement>("*").forEach((e) => {
           e.style.backgroundPositionY = `${off.toFixed(2)}px`;
         });
       }
-      if (gear) {
-        gear.style.transform = `translate3d(-45px,-45px,110px) rotateZ(${(m * 260 + yawRef.current * 2 + spin).toFixed(2)}deg)`;
-      }
+      setStyle(gear, "transform", `translate3d(-45px,-45px,110px) rotateZ(${(m * 260 + yawRef.current * 2 + spin).toFixed(2)}deg)`);
       if (glow) {
         const base = 0.55 * smooth(range(m, [0.25, 0.8]));
         // the board glow flashes with the press when a plate or the discs are shown
         const gk = zoomOn && !driveOn ? lerp(1, 0.25 + 0.75 * press, zk) : 1;
-        glow.style.opacity = (base * gk).toFixed(3);
+        setStyle(glow, "opacity", (base * gk).toFixed(3));
       }
 
       // leader lines + labels
@@ -1026,7 +1038,7 @@ export default function WhatsInsideScroll({
       </div>
 
       {/* pinned layer: above the shared tile (z 20) */}
-      <div ref={pinRef} className="ins-pin">
+      <div ref={pinRef} className="gpu ins-pin">
         <div className="ins-panel-wrap">
           <div className="ins-panel">
             <div ref={introRef} className="ins-intro">
