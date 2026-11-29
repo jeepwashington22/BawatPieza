@@ -350,7 +350,7 @@ export default function ContactSection() {
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                 </button>
                 <a
-                  href="mailto:hello@bawatpieza.com"
+                  href="mailto:bawatpieza@gmail.com"
                   className="text-xs font-medium text-white/85 transition hover:text-white hover:underline"
                 >
                   or write to bawatpieza@gmail.com
