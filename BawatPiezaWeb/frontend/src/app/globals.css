@@ -646,6 +646,10 @@ section[id] {
   text-align: right;
 }
 
+.hero-overview-metric--steps {
+  grid-template-columns: 1fr;
+}
+
 .hero-overview-metric + .hero-overview-metric {
   border-top: 1px solid rgba(255, 255, 255, 0.55);
   padding-top: 1.1rem;
@@ -3072,6 +3076,9 @@ button.ins-label:focus-visible {
     grid-template-columns: 1.5rem 1fr;
     column-gap: 0.5rem;
     text-align: left;
+  }
+  .hero-overview-metric--steps {
+    grid-template-columns: 1fr;
   }
   .hero-overview-metric + .hero-overview-metric {
     padding-top: 0;

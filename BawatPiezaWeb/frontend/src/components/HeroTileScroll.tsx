@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Footprints, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 
 /* =====================================================================
    BawatPieza hero: scroll-driven 3D tile (pure SVG + CSS 3D, no video)
@@ -817,7 +817,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
         const full = g >= 0.999;
         const B = dotB <= 0 ? 0 : full ? endB : dotB * Math.pow(endB / dotB, g);
         paintFoot(iris, B, cx, cy, full);
-        paintFoot(irisRing, full ? 0 : B * 1.07 + 10, cx, cy);
+        paintFoot(irisRing, B <= 0 || full ? 0 : B * 1.07 + 10, cx, cy);
         // once the footprint covers the screen, the section inside it becomes clickable
         setStyle(iris, "pointerEvents", full ? "auto" : "none");
         if (navReveal) {
@@ -995,8 +995,7 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
               </span>
               <span className="hero-overview-label">Electricity generated</span>
             </div>
-            <div className="hero-overview-metric">
-              <Footprints className="hero-overview-icon" aria-hidden="true" />
+            <div className="hero-overview-metric hero-overview-metric--steps">
               <span className="hero-overview-value">
                 <span ref={footstepCountRef}>1,248</span>
                 <small>steps</small>
