@@ -43,10 +43,13 @@ export default function AnimatedMetric({
     return () => cancelAnimationFrame(frameId);
   }, [start, value]);
 
-  const formattedValue = displayValue.toLocaleString(undefined, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  const formattedValue = (start ? displayValue : value).toLocaleString(
+    undefined,
+    {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    },
+  );
 
   return (
     <div className="metric-glass">

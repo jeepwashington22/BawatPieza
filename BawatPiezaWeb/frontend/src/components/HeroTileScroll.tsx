@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Zap } from "lucide-react";
+import { useGenerationMetrics } from "@/hooks/use-generation-metrics";
 
 /* =====================================================================
    BawatPieza hero: scroll-driven 3D tile (pure SVG + CSS 3D, no video)
@@ -26,6 +32,17 @@ const T = {
    so the hand-off to that section has no visible seam. Keep in sync with
    .generation-section { background } in globals.css. */
 const REVEAL_BG = "#26384b";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function getReducedMotionPreference() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
 
 /* ---------- footstep mask ----------
    The reveal is a footprint instead of a circle. It is drawn in a 130-unit box
@@ -526,10 +543,12 @@ export function TileModel() {
    circle, so it is revealed by the circle itself and is already on screen when
    the circle is full: no extra scroll needed to reach it. */
 export default function HeroTileScroll({ children }: { children?: ReactNode }) {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
+  const reduced = useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionPreference,
+    () => false,
+  );
+  const generationMetrics = useGenerationMetrics(7);
   const runwayRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
@@ -551,18 +570,35 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
   const dynamoLineRef = useRef<SVGGElement>(null);
   const irisRingRef = useRef<HTMLDivElement>(null);
   const irisRef = useRef<HTMLDivElement>(null);
+  const generationHeading =
+    generationMetrics.status === "loading"
+      ? "Loading database totals"
+      : generationMetrics.status === "unauthenticated"
+        ? "Open a hub transparency link for its generation totals"
+        : generationMetrics.status === "no-hub"
+          ? "Pair a hub to view generation totals"
+          : generationMetrics.status === "error"
+            ? "Generation totals unavailable"
+            : "Database totals · last 7 days";
 
-  /* live stats count-up (unchanged) */
+  /* Count up to the latest database-backed 7-day totals. */
   useEffect(() => {
     const generation = generationCountRef.current;
     const footsteps = footstepCountRef.current;
     if (!generation || !footsteps) return;
 
-    const finalGeneration = 42.8;
-    const finalFootsteps = 1248;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finalGeneration = generationMetrics.data?.generationWh ?? 0;
+    const finalFootsteps = generationMetrics.data?.estimatedFootsteps ?? 0;
+    if (generationMetrics.status !== "ready") {
+      generation.textContent = "0";
+      footsteps.textContent = "0";
+      return;
+    }
+
+    const reduceMotion =
+      reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) {
-      generation.textContent = finalGeneration.toFixed(1);
+      generation.textContent = finalGeneration.toFixed(2);
       footsteps.textContent = finalFootsteps.toLocaleString();
       return;
     }
@@ -573,14 +609,19 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
     const count = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      generation.textContent = (finalGeneration * eased).toFixed(1);
+      generation.textContent = (finalGeneration * eased).toFixed(2);
       footsteps.textContent = Math.round(finalFootsteps * eased).toLocaleString();
       if (progress < 1) frameId = requestAnimationFrame(count);
     };
 
     frameId = requestAnimationFrame(count);
     return () => cancelAnimationFrame(frameId);
-  }, []);
+  }, [
+    generationMetrics.data?.estimatedFootsteps,
+    generationMetrics.data?.generationWh,
+    generationMetrics.status,
+    reduced,
+  ]);
 
   /* scroll-driven tile */
   useEffect(() => {
@@ -985,22 +1026,22 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
         </div>
 
         <div ref={overviewMetricsRef} className="hero-overview-card" aria-label="Energy generation overview">
-          <div className="hero-overview-card-heading">Live statistics</div>
+          <div className="hero-overview-card-heading">{generationHeading}</div>
           <div className="hero-overview-metrics">
             <div className="hero-overview-metric">
               <Zap className="hero-overview-icon" aria-hidden="true" />
               <span className="hero-overview-value">
-                <span ref={generationCountRef}>42.8</span>
-                <small>kWh</small>
+                <span ref={generationCountRef}>0</span>
+                <small>Wh</small>
               </span>
               <span className="hero-overview-label">Electricity generated</span>
             </div>
             <div className="hero-overview-metric hero-overview-metric--steps">
               <span className="hero-overview-value">
-                <span ref={footstepCountRef}>1,248</span>
+                <span ref={footstepCountRef}>0</span>
                 <small>steps</small>
               </span>
-              <span className="hero-overview-label">Footsteps captured</span>
+              <span className="hero-overview-label">Estimated footsteps</span>
             </div>
           </div>
         </div>
