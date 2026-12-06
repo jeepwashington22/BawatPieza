@@ -542,13 +542,20 @@ export function TileModel() {
 /* `children` is the next section (Accumulated Generation). It lives INSIDE the
    circle, so it is revealed by the circle itself and is already on screen when
    the circle is full: no extra scroll needed to reach it. */
-export default function HeroTileScroll({ children }: { children?: ReactNode }) {
+export default function HeroTileScroll({
+  children,
+  deploymentSlug,
+}: {
+  children?: ReactNode;
+  deploymentSlug?: string;
+}) {
   const reduced = useSyncExternalStore(
     subscribeToReducedMotion,
     getReducedMotionPreference,
     () => false,
   );
-  const generationMetrics = useGenerationMetrics(7);
+  const generationMetrics = useGenerationMetrics(7, deploymentSlug);
+  const deploymentLabel = deploymentSlug?.replace(/-/g, " ");
   const runwayRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
@@ -572,14 +579,20 @@ export default function HeroTileScroll({ children }: { children?: ReactNode }) {
   const irisRef = useRef<HTMLDivElement>(null);
   const generationHeading =
     generationMetrics.status === "loading"
-      ? "Loading database totals"
+      ? deploymentLabel
+        ? `Loading ${deploymentLabel} totals`
+        : "Loading database totals"
       : generationMetrics.status === "unauthenticated"
         ? "Open a hub transparency link for its generation totals"
         : generationMetrics.status === "no-hub"
           ? "Pair a hub to view generation totals"
-          : generationMetrics.status === "error"
-            ? "Generation totals unavailable"
-            : "Database totals · last 7 days";
+          : generationMetrics.status === "not-found"
+            ? "No public hub found for this deployment"
+            : generationMetrics.status === "error"
+              ? "Generation totals unavailable"
+              : deploymentLabel
+                ? `${deploymentLabel} totals · last 7 days`
+                : "Database totals · last 7 days";
 
   /* Count up to the latest database-backed 7-day totals. */
   useEffect(() => {

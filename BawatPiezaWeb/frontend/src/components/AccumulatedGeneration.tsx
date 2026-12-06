@@ -7,12 +7,17 @@ import { useGenerationMetrics } from "@/hooks/use-generation-metrics";
 
 const DAY_OPTIONS = [7, 14, 30, 90];
 
-export default function AccumulatedGeneration() {
+export default function AccumulatedGeneration({
+  deploymentSlug,
+}: {
+  deploymentSlug?: string;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isActive, setIsActive] = useState(false);
   const [days, setDays] = useState(7);
-  const generation = useGenerationMetrics(days);
+  const generation = useGenerationMetrics(days, deploymentSlug);
+  const deploymentLabel = deploymentSlug?.replace(/-/g, " ");
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -44,11 +49,17 @@ export default function AccumulatedGeneration() {
         ? "Open a hub transparency link to view its data"
         : generation.status === "no-hub"
           ? "Pair a hub to view generation data"
-          : generation.status === "error"
-            ? "Generation data unavailable"
-            : data?.hasEnergyData
-              ? `Database totals · last ${days} days`
-              : `No generation logs · last ${days} days`;
+          : generation.status === "not-found"
+            ? "No public hub found for this deployment"
+            : generation.status === "error"
+              ? "Generation data unavailable"
+              : data?.hasEnergyData
+                ? deploymentLabel
+                  ? `${deploymentLabel} totals · last ${days} days`
+                  : `Database totals · last ${days} days`
+                : deploymentLabel
+                  ? `No generation logs for ${deploymentLabel} · last ${days} days`
+                  : `No generation logs · last ${days} days`;
 
   return (
     <section

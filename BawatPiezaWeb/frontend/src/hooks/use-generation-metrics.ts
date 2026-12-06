@@ -17,6 +17,7 @@ type GenerationStatus =
   | "ready"
   | "unauthenticated"
   | "no-hub"
+  | "not-found"
   | "error";
 
 type GenerationMetrics = {
@@ -40,6 +41,12 @@ function toNumber(value: number | string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function readPublicNumber(record: Record<string, unknown>, key: string): number {
+  const value = record[key];
+  if (typeof value !== "number" && typeof value !== "string") return 0;
+  return toNumber(value) ?? 0;
+}
+
 function dateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -47,7 +54,10 @@ function dateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function useGenerationMetrics(days: number): GenerationMetrics {
+export function useGenerationMetrics(
+  days: number,
+  deploymentSlug?: string,
+): GenerationMetrics {
   const [result, setResult] = useState<GenerationMetrics>({
     status: "loading",
     data: null,
@@ -56,8 +66,56 @@ export function useGenerationMetrics(days: number): GenerationMetrics {
 
   useEffect(() => {
     let cancelled = false;
-    let requestId = 0;
+    if (deploymentSlug) {
+      const update = (next: GenerationMetrics) => {
+        if (!cancelled) setResult(next);
+      };
 
+      update({ status: "loading", data: null, error: null });
+      void (async () => {
+        try {
+          const { data, error } = await supabase.rpc(
+            "get_public_hub_generation_metrics_by_slug",
+            { p_deployment_slug: deploymentSlug, p_days: days },
+          );
+          if (error) throw error;
+          if (data === null) {
+            update({ status: "not-found", data: null, error: null });
+            return;
+          }
+          if (typeof data !== "object" || Array.isArray(data)) {
+            throw new Error("The public hub returned an invalid metrics response.");
+          }
+
+          const record = data as Record<string, unknown>;
+          update({
+            status: "ready",
+            error: null,
+            data: {
+              generationWh: readPublicNumber(record, "generated_wh"),
+              estimatedFootsteps: readPublicNumber(record, "estimated_footsteps"),
+              voltageV: readPublicNumber(record, "voltage_v"),
+              hasEnergyData:
+                Array.isArray(record.daily) && record.daily.length > 0,
+              sensorError: null,
+            },
+          });
+        } catch (error) {
+          console.error("[generation] failed to load public hub metrics", error);
+          update({
+            status: "error",
+            data: null,
+            error: "Generation data could not be loaded. Please try again.",
+          });
+        }
+      })();
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    let requestId = 0;
     const load = async (authSession?: Session | null) => {
       const currentRequestId = ++requestId;
       const update = (next: GenerationMetrics) => {
@@ -174,7 +232,7 @@ export function useGenerationMetrics(days: number): GenerationMetrics {
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [days]);
+  }, [days, deploymentSlug]);
 
   return result;
 }
