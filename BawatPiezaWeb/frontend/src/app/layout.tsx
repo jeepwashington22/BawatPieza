@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BawatPieza | Waste Into Watts Ion",
+  title: "BawatPieza | Kinetic to Electricity",
   description:
-    "BawatPieza — turning waste into watts and ions. Sustainable energy monitoring and management platform.",
+    "BawatPieza — converting kinetic energy into electricity. Sustainable energy monitoring and management platform.",
   icons: {
     icon: "/LOGO4.png",
   },
