@@ -131,7 +131,7 @@ export default function AccumulatedGeneration({
               start={isActive && generation.status === "ready"}
               label="Dynamo + Piezo generation"
               value={data?.generationWh ?? 0}
-              decimals={6}
+              decimals={2}
               suffix="Wh"
               icon={<Zap className="h-4 w-4" />}
             />
