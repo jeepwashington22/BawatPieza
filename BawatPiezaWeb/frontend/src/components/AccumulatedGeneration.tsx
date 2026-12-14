@@ -128,7 +128,7 @@ export default function AccumulatedGeneration({
             />
             <AnimatedMetric
               start={isActive && generation.status === "ready"}
-              label="Electricity generation"
+              label="Dynamo + Piezo generation"
               value={data?.generationWh ?? 0}
               decimals={2}
               suffix="Wh"

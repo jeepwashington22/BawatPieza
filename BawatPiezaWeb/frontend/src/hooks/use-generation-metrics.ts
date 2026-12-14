@@ -29,6 +29,7 @@ type GenerationMetrics = {
 type EnergyLog = {
   daily_est_footsteps: number | string | null;
   daily_total_piezo_wh: number | string | null;
+  daily_total_dynamo_wh: number | string | null;
 };
 
 type SensorReading = {
@@ -163,7 +164,7 @@ export function useGenerationMetrics(
         const [energyResult, sensorResult] = await Promise.all([
           supabase
             .from("system_energy_logs")
-            .select("daily_est_footsteps,daily_total_piezo_wh")
+            .select("daily_est_footsteps,daily_total_piezo_wh,daily_total_dynamo_wh")
             .in("hub_id", hubIds)
             .gte("log_date", dateKey(startDate))
             .lte("log_date", dateKey(endDate)),
@@ -187,7 +188,10 @@ export function useGenerationMetrics(
         const energyLogs = (energyResult.data ?? []) as EnergyLog[];
         const latestReading = sensorResult.data as SensorReading | null;
         const generationWh = energyLogs.reduce(
-          (total, row) => total + (toNumber(row.daily_total_piezo_wh) ?? 0),
+          (total, row) =>
+            total +
+            (toNumber(row.daily_total_dynamo_wh) ?? 0) +
+            (toNumber(row.daily_total_piezo_wh) ?? 0),
           0,
         );
         const estimatedFootsteps = energyLogs.reduce(
