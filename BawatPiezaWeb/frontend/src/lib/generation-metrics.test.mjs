@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   addKineticGenerationLog,
   createGenerationDayTotals,
+  formatGenerationWh,
   reconcileGenerationDay,
 } from "./generation-metrics.ts";
 
@@ -37,4 +38,8 @@ test("uses the larger rollup or event total instead of double-counting", () => {
     dynamoWh: 0.1,
     footsteps: 12,
   });
+});
+
+test("formats sub-nano-Wh generation without rounding it to zero", () => {
+  assert.equal(formatGenerationWh(0.000000000083), "0.000000000083");
 });

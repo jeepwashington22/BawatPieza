@@ -63,3 +63,10 @@ export function reconcileGenerationDay(totals: GenerationDayTotals) {
     footsteps: Math.max(totals.rollupFootsteps, totals.eventFootsteps),
   };
 }
+
+export function formatGenerationWh(value: number | null | undefined): string {
+  return (value ?? 0).toLocaleString("en-US", {
+    minimumFractionDigits: 6,
+    maximumFractionDigits: 12,
+  });
+}

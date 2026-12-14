@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Footprints, Gauge, Zap } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import { formatGenerationWh } from "@/lib/generation-metrics";
 
 const DAY_OPTIONS = [7, 14, 30, 90] as const;
 
@@ -205,19 +206,19 @@ export default function PublicHubTransparency({
               <MetricCard
                 icon={<Zap className="h-5 w-5" />}
                 label={`Combined · ${days} days`}
-                value={formatNumber(pageState.data.generatedWh, 2)}
+                value={formatGenerationWh(pageState.data.generatedWh)}
                 unit="Wh"
               />
               <MetricCard
                 icon={<Zap className="h-5 w-5" />}
                 label={`Piezo · ${days} days`}
-                value={formatNumber(pageState.data.piezoWh, 2)}
+                value={formatGenerationWh(pageState.data.piezoWh)}
                 unit="Wh"
               />
               <MetricCard
                 icon={<Zap className="h-5 w-5" />}
                 label={`Dynamo · ${days} days`}
-                value={formatNumber(pageState.data.dynamoWh, 2)}
+                value={formatGenerationWh(pageState.data.dynamoWh)}
                 unit="Wh"
               />
               <MetricCard
@@ -258,9 +259,9 @@ export default function PublicHubTransparency({
                       <span className="text-slate-300">
                         {new Date(`${row.date}T00:00:00`).toLocaleDateString()}
                       </span>
-                      <span>Combined: {formatNumber(row.generationWh, 2)} Wh</span>
-                      <span>Piezo: {formatNumber(row.piezoWh, 2)} Wh</span>
-                      <span>Dynamo: {formatNumber(row.dynamoWh, 2)} Wh</span>
+                      <span>Combined: {formatGenerationWh(row.generationWh)} Wh</span>
+                      <span>Piezo: {formatGenerationWh(row.piezoWh)} Wh</span>
+                      <span>Dynamo: {formatGenerationWh(row.dynamoWh)} Wh</span>
                       <span>
                         {formatNumber(row.estimatedFootsteps)} estimated steps
                       </span>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Activity, ChevronDown, Footprints, Gauge, Zap } from "lucide-react";
 import AnimatedMetric from "@/components/AnimatedMetric";
 import { useGenerationMetrics } from "@/hooks/use-generation-metrics";
+import { formatGenerationWh } from "@/lib/generation-metrics";
 
 const DAY_OPTIONS = [7, 14, 30, 90];
 
@@ -130,7 +131,7 @@ export default function AccumulatedGeneration({
               start={isActive && generation.status === "ready"}
               label="Dynamo + Piezo generation"
               value={data?.generationWh ?? 0}
-              decimals={2}
+              decimals={6}
               suffix="Wh"
               icon={<Zap className="h-4 w-4" />}
             />
@@ -150,23 +151,11 @@ export default function AccumulatedGeneration({
           >
             <span>
               Piezo{" "}
-              <strong className="text-white">
-                {(data?.piezoWh ?? 0).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}{" "}
-                Wh
-              </strong>
+              <strong className="text-white">{formatGenerationWh(data?.piezoWh)} Wh</strong>
             </span>
             <span>
               Dynamo{" "}
-              <strong className="text-white">
-                {(data?.dynamoWh ?? 0).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}{" "}
-                Wh
-              </strong>
+              <strong className="text-white">{formatGenerationWh(data?.dynamoWh)} Wh</strong>
             </span>
           </div>
           {(generation.error || data?.sensorError) && (
