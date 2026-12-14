@@ -10,11 +10,15 @@ const DAY_OPTIONS = [7, 14, 30, 90] as const;
 type DailyMetric = {
   date: string;
   generationWh: number;
+  piezoWh: number;
+  dynamoWh: number;
   estimatedFootsteps: number;
 };
 
 type PublicMetrics = {
   generatedWh: number;
+  piezoWh: number;
+  dynamoWh: number;
   estimatedFootsteps: number;
   voltageV: number;
   latestReadingAt: string | null;
@@ -43,12 +47,16 @@ function parseMetrics(value: unknown): PublicMetrics | null {
     return [{
       date: row.date,
       generationWh: readNumber(row.generation_wh),
+      piezoWh: readNumber(row.piezo_wh),
+      dynamoWh: readNumber(row.dynamo_wh),
       estimatedFootsteps: readNumber(row.estimated_footsteps),
     }];
   });
 
   return {
     generatedWh: readNumber(record.generated_wh),
+    piezoWh: readNumber(record.piezo_wh),
+    dynamoWh: readNumber(record.dynamo_wh),
     estimatedFootsteps: readNumber(record.estimated_footsteps),
     voltageV: readNumber(record.voltage_v),
     latestReadingAt:
@@ -193,11 +201,23 @@ export default function PublicHubTransparency({
           </div>
         ) : (
           <>
-            <section className="mt-8 grid gap-4 sm:grid-cols-3">
+            <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               <MetricCard
                 icon={<Zap className="h-5 w-5" />}
-                label={`Generated · ${days} days`}
+                label={`Combined · ${days} days`}
                 value={formatNumber(pageState.data.generatedWh, 2)}
+                unit="Wh"
+              />
+              <MetricCard
+                icon={<Zap className="h-5 w-5" />}
+                label={`Piezo · ${days} days`}
+                value={formatNumber(pageState.data.piezoWh, 2)}
+                unit="Wh"
+              />
+              <MetricCard
+                icon={<Zap className="h-5 w-5" />}
+                label={`Dynamo · ${days} days`}
+                value={formatNumber(pageState.data.dynamoWh, 2)}
                 unit="Wh"
               />
               <MetricCard
@@ -233,12 +253,14 @@ export default function PublicHubTransparency({
                   {pageState.data.daily.map((row) => (
                     <div
                       key={row.date}
-                      className="grid gap-2 px-5 py-4 text-sm sm:grid-cols-3"
+                      className="grid gap-2 px-5 py-4 text-sm sm:grid-cols-2 xl:grid-cols-5"
                     >
                       <span className="text-slate-300">
                         {new Date(`${row.date}T00:00:00`).toLocaleDateString()}
                       </span>
-                      <span>{formatNumber(row.generationWh, 2)} Wh</span>
+                      <span>Combined: {formatNumber(row.generationWh, 2)} Wh</span>
+                      <span>Piezo: {formatNumber(row.piezoWh, 2)} Wh</span>
+                      <span>Dynamo: {formatNumber(row.dynamoWh, 2)} Wh</span>
                       <span>
                         {formatNumber(row.estimatedFootsteps)} estimated steps
                       </span>

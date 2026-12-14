@@ -3,9 +3,17 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import {
+  addKineticGenerationLog,
+  createGenerationDayTotals,
+  reconcileGenerationDay,
+} from "@/lib/generation-metrics";
+import type { GenerationDayTotals } from "@/lib/generation-metrics";
 
 type GenerationData = {
   generationWh: number | null;
+  piezoWh: number | null;
+  dynamoWh: number | null;
   estimatedFootsteps: number | null;
   voltageV: number | null;
   hasEnergyData: boolean;
@@ -27,9 +35,19 @@ type GenerationMetrics = {
 };
 
 type EnergyLog = {
+  hub_id: string;
+  log_date: string;
   daily_est_footsteps: number | string | null;
   daily_total_piezo_wh: number | string | null;
   daily_total_dynamo_wh: number | string | null;
+};
+
+type KineticLog = {
+  hub_id: string;
+  created_at: string;
+  energy_j: number | string | null;
+  piezo_power_mw: number | string | null;
+  duration_ms: number | string | null;
 };
 
 type SensorReading = {
@@ -42,6 +60,13 @@ function toNumber(value: number | string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+const manilaDateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function readPublicNumber(record: Record<string, unknown>, key: string): number {
   const value = record[key];
   if (typeof value !== "number" && typeof value !== "string") return 0;
@@ -49,10 +74,24 @@ function readPublicNumber(record: Record<string, unknown>, key: string): number 
 }
 
 function dateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const parts = manilaDateFormatter.formatToParts(date);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  if (!year || !month || !day) {
+    throw new Error("Could not determine the Manila calendar date.");
+  }
   return `${year}-${month}-${day}`;
+}
+
+function addCalendarDays(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function manilaDayStart(value: string): string {
+  return new Date(`${value}T00:00:00+08:00`).toISOString();
 }
 
 export function useGenerationMetrics(
@@ -94,6 +133,8 @@ export function useGenerationMetrics(
             error: null,
             data: {
               generationWh: readPublicNumber(record, "generated_wh"),
+              piezoWh: readPublicNumber(record, "piezo_wh"),
+              dynamoWh: readPublicNumber(record, "dynamo_wh"),
               estimatedFootsteps: readPublicNumber(record, "estimated_footsteps"),
               voltageV: readPublicNumber(record, "voltage_v"),
               hasEnergyData:
@@ -157,17 +198,16 @@ export function useGenerationMetrics(
           return;
         }
 
-        const endDate = new Date();
-        const startDate = new Date(endDate);
-        startDate.setDate(startDate.getDate() - (days - 1));
+        const endDate = dateKey(new Date());
+        const startDate = addCalendarDays(endDate, -(days - 1));
 
         const [energyResult, sensorResult] = await Promise.all([
           supabase
             .from("system_energy_logs")
-            .select("daily_est_footsteps,daily_total_piezo_wh,daily_total_dynamo_wh")
+            .select("hub_id,log_date,daily_est_footsteps,daily_total_piezo_wh,daily_total_dynamo_wh")
             .in("hub_id", hubIds)
-            .gte("log_date", dateKey(startDate))
-            .lte("log_date", dateKey(endDate)),
+            .gte("log_date", startDate)
+            .lte("log_date", endDate),
           supabase
             .from("kinetic_logs")
             .select("avg_v")
@@ -187,29 +227,75 @@ export function useGenerationMetrics(
 
         const energyLogs = (energyResult.data ?? []) as EnergyLog[];
         const latestReading = sensorResult.data as SensorReading | null;
-        const generationWh = energyLogs.reduce(
-          (total, row) =>
-            total +
-            (toNumber(row.daily_total_dynamo_wh) ?? 0) +
-            (toNumber(row.daily_total_piezo_wh) ?? 0),
-          0,
-        );
-        const estimatedFootsteps = energyLogs.reduce(
-          (total, row) => total + (toNumber(row.daily_est_footsteps) ?? 0),
-          0,
-        );
+        const totalsByHubDay = new Map<string, GenerationDayTotals>();
+        const getTotals = (hubId: string, logDate: string) => {
+          const key = `${hubId}\u0000${logDate}`;
+          let totals = totalsByHubDay.get(key);
+          if (!totals) {
+            totals = createGenerationDayTotals();
+            totalsByHubDay.set(key, totals);
+          }
+          return totals;
+        };
+
+        for (const row of energyLogs) {
+          const totals = getTotals(row.hub_id, row.log_date);
+          totals.rollupPiezoWh += toNumber(row.daily_total_piezo_wh) ?? 0;
+          totals.rollupDynamoWh += toNumber(row.daily_total_dynamo_wh) ?? 0;
+          totals.rollupFootsteps += toNumber(row.daily_est_footsteps) ?? 0;
+        }
+
+        const kineticStart = manilaDayStart(startDate);
+        const kineticEnd = manilaDayStart(addCalendarDays(endDate, 1));
+        const pageSize = 1000;
+        let offset = 0;
+        while (true) {
+          const { data: kineticPage, error: kineticError } = await supabase
+            .from("kinetic_logs")
+            .select("hub_id,created_at,energy_j,piezo_power_mw,duration_ms")
+            .in("hub_id", hubIds)
+            .gte("created_at", kineticStart)
+            .lt("created_at", kineticEnd)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (kineticError) throw kineticError;
+
+          const kineticLogs = (kineticPage ?? []) as KineticLog[];
+          for (const row of kineticLogs) {
+            const logDate = dateKey(new Date(row.created_at));
+            const totals = getTotals(row.hub_id, logDate);
+            addKineticGenerationLog(totals, row);
+          }
+
+          if (kineticLogs.length < pageSize) break;
+          offset += pageSize;
+        }
+
+        let piezoWh = 0;
+        let dynamoWh = 0;
+        let estimatedFootsteps = 0;
+        for (const totals of totalsByHubDay.values()) {
+          const daily = reconcileGenerationDay(totals);
+          piezoWh += daily.piezoWh;
+          dynamoWh += daily.dynamoWh;
+          estimatedFootsteps += daily.footsteps;
+        }
+        const generationWh = piezoWh + dynamoWh;
+        const hasEnergyData = totalsByHubDay.size > 0;
 
         update({
           status: "ready",
           error: null,
           data: {
-            generationWh: energyLogs.length > 0 ? generationWh : null,
-            estimatedFootsteps:
-              energyLogs.length > 0 ? estimatedFootsteps : null,
+            generationWh: hasEnergyData ? generationWh : null,
+            piezoWh: hasEnergyData ? piezoWh : null,
+            dynamoWh: hasEnergyData ? dynamoWh : null,
+            estimatedFootsteps: hasEnergyData ? estimatedFootsteps : null,
             voltageV: sensorResult.error
               ? null
               : toNumber(latestReading?.avg_v),
-            hasEnergyData: energyLogs.length > 0,
+            hasEnergyData,
             sensorError: sensorResult.error
               ? "Latest sensor readings are unavailable."
               : null,

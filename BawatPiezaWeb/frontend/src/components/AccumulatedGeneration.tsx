@@ -144,6 +144,31 @@ export default function AccumulatedGeneration({
               accent="cyan"
             />
           </div>
+          <div
+            aria-label="Piezo and Dynamo generation breakdown"
+            className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/65"
+          >
+            <span>
+              Piezo{" "}
+              <strong className="text-white">
+                {(data?.piezoWh ?? 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                Wh
+              </strong>
+            </span>
+            <span>
+              Dynamo{" "}
+              <strong className="text-white">
+                {(data?.dynamoWh ?? 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                Wh
+              </strong>
+            </span>
+          </div>
           {(generation.error || data?.sensorError) && (
             <p role="status" className="mt-3 text-xs text-amber-200/80">
               {generation.error ?? data?.sensorError}
